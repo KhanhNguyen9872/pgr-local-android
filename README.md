@@ -2,6 +2,8 @@
 
 Standalone local server and Android (`arm64-v8a`) client build for offline play.
 
+![PGR 4.9.1 Local Server](https://raw.githubusercontent.com/KhanhNguyen9872/pgr-local-android/media/preview.jpg)
+
 ## Requirements
 
 - Android `arm64-v8a` device (Android 7.0 or newer, no root required)
