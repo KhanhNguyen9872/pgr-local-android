@@ -43,13 +43,24 @@ Download from [v4.9.1 Release](https://github.com/KhanhNguyen9872/pgr-local-andr
 
 ## Setup
 
-1. Uninstall any existing Play Store version of `com.kurogame.gplay.punishing.grayraven.en` before installing.
+1. Uninstall any existing Play Store version of `com.kurogame.gplay.punishing.grayraven.en` before installing (or see [Running Alongside the Official Game](#running-alongside-the-official-game-dual-install) if you want to keep both installed).
 2. Install `PGR_Local_Server_7.0.0_Global.apk`.
 3. Install `PGR_Global_7.0.0_arm64_Offline.apk` directly.
 4. Set the Local Server app battery usage to **Unrestricted** and allow **Display over other apps** (optional, for the floating GM button).
 5. Open the Local Server app and start the server (`127.0.0.1:32750` / `127.0.0.1:2335`).
 6. Keep internet ON for the first launch only to download game data. Once finished, sign in via Guest or any username/password.
 7. After the initial data download is complete, the game works completely offline or online without further downloads.
+
+## Running Alongside the Official Game (Dual Install)
+
+Because the offline client keeps the original package name (`com.kurogame.gplay.punishing.grayraven.en`), Android will not let you install it directly next to the Play Store version in the same user space.
+
+If you want to keep your official game and account untouched while playing the offline version:
+
+- **Virtual Space / Android Sandbox (64-bit / `arm64-v8a`):** Install both `PGR_Local_Server_*.apk` and `PGR_Global_*_Offline.apk` inside a virtual space app (such as **Virtual Master**, **VMOS**, **Parallel Space (64-bit)**, or similar `arm64` sandbox). Keep both APKs inside the same virtual environment so the game can reach the local server on `127.0.0.1`.
+- **Work Profile / Second Space / Multiple Users:** Alternatively, use your phone's built-in **Second Space**, **Secure Folder** (Samsung), **Multiple Users**, or a Work Profile manager (**Island** / **Shelter**) to install the offline client in a separate profile without uninstalling the Play Store version.
+
+> Make sure the profile or virtual environment has enough free storage (~50 GB for `v7.0.0` / ~45 GB for `v4.9.1`).
 
 ## Troubleshooting
 
