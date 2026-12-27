@@ -8,9 +8,9 @@
 > [!IMPORTANT]
 > **This is a fan-made, 100% free, non-commercial preservation project.**
 > - There are **no fees, no paid keys, and no paywalls**. If anyone charged you to download, install, or play this project, you were scammed.
-> - Source code for the **Local Server app** UI enhancements, IL weaver, web GM panel, and packaging scripts is published in this repository with **no game assets or compiled binaries committed in git**.
-> - Built on top of **[InfiniteLoop](https://github.com/reiserFSs/InfiniteLoop)** (a branch of **[AscNet](https://github.com/rafi1212122/AscNet)**). Full credit for the upstream server goes to their respective authors and contributors.
-> - Provided as-is for personal offline play and archival purposes, with no affiliation to Kuro Games.
+> - Source code for the **Local Server app** UI enhancements, IL weaver, web GM panel, **offline client patcher script (`4.9.1` & `7.0.0`)**, and packaging scripts is published in this repository with **no game assets or compiled binaries committed in git**.
+> - **This project is NOT part of or affiliated with [InfiniteLoop](https://github.com/reiserFSs/InfiniteLoop)** (nor Kuro Games). It is an independent fan-made Android project built on top of InfiniteLoop's upstream server (a branch of **[AscNet](https://github.com/rafi1212122/AscNet)**). Full credit for the upstream server goes to their respective authors and contributors.
+> - Provided as-is for personal offline play and archival purposes.
 
 ![PGR Local Server](https://raw.githubusercontent.com/KhanhNguyen9872/pgr-local-android/media/preview.jpg)
 
@@ -50,6 +50,25 @@ Download from [v4.9.1 Release](https://github.com/KhanhNguyen9872/pgr-local-andr
 6. Keep internet ON for the first launch only to download game data. Once finished, sign in via Guest or any username/password.
 7. After the initial data download is complete, the game works completely offline or online without further downloads.
 
+## Patching Your Own Offline Client APK (`v4.9.1` & `v7.0.0`)
+
+If you prefer to patch your own official **Punishing: Gray Raven Global** `.xapk` or `.apk` (`v4.9.1` or `v7.0.0`) instead of downloading a pre-patched client APK, use the open-source [`scripts/patch_offline_apk.py`](scripts/patch_offline_apk.py) script (full guide in [`docs/PATCHING_CLIENT.md`](docs/PATCHING_CLIENT.md)):
+
+```bash
+# Output a signed .xapk (install with SAI / Virtual Space, no Java needed)
+python scripts/patch_offline_apk.py official_pgr.xapk -o PGR_Offline_Patched.xapk --mode xapk \
+  --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+  --key testkey.pk8 --cert testkey.x509.pem
+
+# Or merge into a single standalone .apk (requires Java + APKEditor JAR)
+python scripts/patch_offline_apk.py official_pgr.xapk -o PGR_Offline_Patched.apk --mode apk \
+  --apkeditor tools/APKEditor-1.4.9.jar \
+  --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+  --key testkey.pk8 --cert testkey.x509.pem
+```
+
+You can also pass your own Java keystore using `--ks`, `--ks-pass`, and `--ks-key-alias`. The script dynamically finds and patches `kr_sdk_config.json`, `XUrlPerfixConfig`, and all 4 offline network-check DEX methods on both `v4.9.1` and `v7.0.0`, verifies DEX integrity with `dexdump -c`, aligns to 16 KiB (`zipalign -f -P 16 4`), and signs with `apksigner` (`v1+v2+v3`).
+
 ## Repository Structure
 
 ```text
@@ -58,8 +77,10 @@ pgr-local-android/
 ├── docs/
 │   ├── ARCHITECTURE.md       # Local Server host app components
 │   ├── BUILDING.md           # Build instructions & environment variables
-│   └── DUAL_INSTALL.md       # Running alongside the official Play Store app
+│   ├── DUAL_INSTALL.md       # Running alongside the official Play Store app
+│   └── PATCHING_CLIENT.md    # Self-patch guide for v4.9.1 & v7.0.0 client APKs
 ├── scripts/
+│   ├── patch_offline_apk.py  # Open-source v4.9.1 / v7.0.0 offline APK/XAPK patcher
 │   ├── axml_arsc_patch.py    # Binary AndroidManifest / resources.arsc patcher
 │   ├── build_700_apk.py      # v7.0.0 Local Server APK packager & signer
 │   ├── build_491_iconfix_apk.py  # v4.9.1 Local Server APK backport packager
@@ -85,6 +106,8 @@ pgr-local-android/
 See [`docs/BUILDING.md`](docs/BUILDING.md) for instructions on building `HostEnhancer`, `PatchHost70`, and packaging the Local Server APKs.
 
 ## Based On & References
+
+> **Independent project:** This repository is **not part of, endorsed by, or affiliated with [InfiniteLoop](https://github.com/reiserFSs/InfiniteLoop)** or Kuro Games. Please do **not** report issues specific to this Android packaging or patcher script to the upstream InfiniteLoop maintainers.
 
 - Upstream server base: **[InfiniteLoop](https://github.com/reiserFSs/InfiniteLoop)** ([Releases](https://github.com/reiserFSs/InfiniteLoop/releases) · [Discord](https://discord.gg/UVzx3rRkdK))
 - Original server lineage: **[AscNet](https://github.com/rafi1212122/AscNet)**
