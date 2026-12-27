@@ -1,7 +1,7 @@
 # PGR Local Server (Android arm64)
 
 > [!IMPORTANT]
-> **This is a fan-made, 100% free, open-source, and strictly non-commercial project.**
+> **This is a fan-made, 100% free, and strictly non-commercial project.**
 > - There are **no fees, no paid keys, and no paywalls**. If anyone charged you to download, install, or play this project, you were scammed.
 > - This is a fan-made Android packaging and offline preservation project built on top of **[InfiniteLoop](https://github.com/reiserFSs/InfiniteLoop)** (a branch of **[AscNet](https://github.com/rafi1212122/AscNet)**). Full credit for the upstream server goes to their respective authors and contributors.
 > - Provided as-is for personal offline play and archival purposes, with no affiliation to Kuro Games.
