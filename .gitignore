@@ -1,0 +1,40 @@
+# Build outputs
+bin/
+obj/
+out/
+dist/
+build/
+__pycache__/
+*.py[cod]
+
+# Android packages & game assets (never commit copyrighted binaries)
+*.apk
+*.xapk
+*.apks
+*.obb
+*.idsig
+*.dll
+*.pdb
+*.so
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.zip
+*.tar.gz
+
+# Signing keys & local secrets
+*.keystore
+*.jks
+*.pk8
+*.pem
+*.key
+.env
+local.properties
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

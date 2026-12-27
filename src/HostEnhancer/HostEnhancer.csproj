@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>false</ImplicitUsings>
+    <NoStdLib>true</NoStdLib>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <NoWarn>CA1416</NoWarn>
+    <PgrApkAsmsDir Condition="'$(PgrApkAsmsDir)' == ''">$(MSBuildThisFileDirectory)..\..\work\apk_asms</PgrApkAsmsDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(NoCdnCard)' == 'true'">
+    <DefineConstants>$(DefineConstants);NO_CDN_CARD</DefineConstants>
+    <OutputPath>bin\$(Configuration)\net8.0-491\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <IntermediateOutputPath>obj\$(Configuration)\net8.0-491\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Private.CoreLib">
+      <HintPath>$(PgrApkAsmsDir)\System.Private.CoreLib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Runtime">
+      <HintPath>$(PgrApkAsmsDir)\System.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mono.Android">
+      <HintPath>$(PgrApkAsmsDir)\Mono.Android.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Java.Interop">
+      <HintPath>$(PgrApkAsmsDir)\Java.Interop.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

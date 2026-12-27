@@ -1,0 +1,20 @@
+# Changelog
+
+All notable player-facing changes to **PGR Local Server (Android arm64)** are documented here.
+
+## v7.0.0 & v4.9.1 — Multi-Language, Stability & Upstream Sync
+
+### Added
+- **Language selector** supporting English, Tiếng Việt, Bahasa Indonesia, 中文, and 日本語. Auto-detects the device language (with English fallback) and switches live without restarting the app.
+- **Event Schedule toggle** to reopen expired 2026 events included in the version data (off by default; relogin in-game to apply).
+- **Reset Current Save** inside **Save Manager** with typed `CONFIRM` prompt and automatic backup.
+- **Resource CDN switcher** (`7.0.0` only) between the preserved mirror CDN and Kuro Official CDN.
+- **Stop / Start Server**, **Hide / Show Floating Button** (with keep-alive warning dialog), **Open GM Web in Browser**, and GitHub link button.
+- Published the **Local Server app** source code, IL weaver, web GM panel, and packaging scripts in a clean repository structure.
+
+### Fixed
+- Fixed an app freeze ("Not Responding") during startup caused by uncancelled UI refresh callbacks.
+- Merged upstream InfiniteLoop `e9b1067` (PR #108) server improvements into `7.0.0` (Guild, Dorm, Chat, Friends, Mentor, and notice alias handling) with SQLite/SqlSugar guards.
+- Fixed Stage 45-27 ("Tree of Life") and Chapter 45 progression on `7.0.0`.
+- Fixed item max-grant limits, post-login blurry screen hang, Honor Level EXP cap, Simulated Battlefield sweep EXP, shop unlocks, Shard Shop tabs, Meta-Build presets, and the 7.0 Music Player.
+- Fixed second-launch crash and reduced APK size by keeping `arm64-v8a` libraries only.
