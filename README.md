@@ -16,6 +16,7 @@
 
 ## Features
 
+- **In-App Updates & Server Core OTA** — automatic SHA-256 update checks and direct in-app APK self-updates on both `v7.0.0` and `v4.9.1`, plus fast **Server Core OTA** updates on `v7.0.0` (with automatic rollback) so server gameplay updates apply without reinstalling the APK or touching your save.
 - **5-Language UI** — English, Tiếng Việt, Bahasa Indonesia, 中文, and 日本語. Auto-detects device language (English fallback) and switches live without restarting.
 - **Server Controls** — Start/Stop local server (`127.0.0.1:32750` / `127.0.0.1:2335`), Hide/Show floating keep-alive button, Open GM Web in Browser, and quick GitHub link.
 - **Event Schedule Toggle** — optionally reopen expired 2026 events included in the game data (off by default).
@@ -82,6 +83,7 @@ pgr-local-android/
 ├── scripts/
 │   ├── patch_offline_apk.py  # Open-source v4.9.1 / v7.0.0 offline APK/XAPK patcher
 │   ├── axml_arsc_patch.py    # Binary AndroidManifest / resources.arsc patcher
+│   ├── build_server_pack_700.py  # v7.0.0 OTA Server Core zip + SHA-256 packager
 │   ├── build_700_apk.py      # v7.0.0 Local Server APK packager & signer
 │   ├── build_491_iconfix_apk.py  # v4.9.1 Local Server APK backport packager
 │   └── verify_700_apk.py     # Integrity, XALZ, zipalign & apksigner checks

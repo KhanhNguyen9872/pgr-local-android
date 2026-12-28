@@ -2,6 +2,16 @@
 
 All notable player-facing changes to **PGR Local Server (Android arm64)** are documented here.
 
+## v7.0.0 & v4.9.1 — In-App Updates, Server Core OTA & Upstream Sync
+
+### Added
+- **App Updates card** with automatic SHA-256 checking and direct in-app APK self-update (using Android's `PackageInstaller`) on both `v7.0.0` and `v4.9.1`.
+- **Two-tier Server Core OTA updates (`v7.0.0` only)** — downloads `server-pack-7.0.0.zip`, verifies SHA-256, updates server assemblies and tables while keeping saves and settings intact, and hot-loads them on next launch with automatic rollback on boot failure.
+- Added `scripts/build_server_pack_700.py` and `.sha256` sidecar generation to release packaging.
+
+### Updated
+- Merged upstream InfiniteLoop `96c7d3a` into `v7.0.0` (Chaos affection story, Norman Revival Plan PreFight buffs, Relink co-op & loading improvements, and World/Recruit chat history replay) with SQLite/SqlSugar guards preserved.
+
 ## v7.0.0 & v4.9.1 — Multi-Language, Stability & Upstream Sync
 
 ### Added

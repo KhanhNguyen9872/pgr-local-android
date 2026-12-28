@@ -39,7 +39,7 @@ static IEnumerable<TypeDefinition> AllTypes(IEnumerable<TypeDefinition> types)
     }
 }
 
-static void WeaveHostControls(ModuleDefinition targetMod, string enhancerPath)
+static void WeaveHostControls(ModuleDefinition targetMod, string enhancerPath, bool hookOtaPreload)
 {
     using var srcAsm = AssemblyDefinition.ReadAssembly(enhancerPath);
     var srcType = srcAsm.MainModule.GetType("PgrPhoneHost.HostControls")
@@ -281,6 +281,29 @@ static void WeaveHostControls(ModuleDefinition targetMod, string enhancerPath)
     PrependOverlayGuard(mainAct, "EnsureKeepAliveBubble");
     PrependOverlayGuard(localSvc, "EnsureOverlay");
 
+    // Hook LocalServerService::OnStartCommand -> HostControls::HandleUpdateInstallCallback(this, intent)
+    {
+        var mOnStart = localSvc.Methods.First(x => x.Name == "OnStartCommand");
+        var mCallback = dstType.Methods.First(m => m.Name == "HandleUpdateInstallCallback");
+        var origFirst = mOnStart.Body.Instructions[0];
+        var il = mOnStart.Body.GetILProcessor();
+        il.InsertBefore(origFirst, il.Create(OpCodes.Ldarg_0));
+        il.InsertBefore(origFirst, il.Create(OpCodes.Ldarg_1));
+        il.InsertBefore(origFirst, il.Create(OpCodes.Call, mCallback));
+        Console.WriteLine("  [Weave] Hooked LocalServerService::OnStartCommand -> HandleUpdateInstallCallback");
+    }
+
+    // Hook LocalServerService::OnCreate (7.0.0 only) -> HostControls::PreloadOtaAssemblies()
+    if (hookOtaPreload)
+    {
+        var mOnCreate = localSvc.Methods.First(x => x.Name == "OnCreate");
+        var mPreload = dstType.Methods.First(m => m.Name == "PreloadOtaAssemblies");
+        var origFirst = mOnCreate.Body.Instructions[0];
+        var il = mOnCreate.Body.GetILProcessor();
+        il.InsertBefore(origFirst, il.Create(OpCodes.Call, mPreload));
+        Console.WriteLine("  [Weave] Hooked LocalServerService::OnCreate -> PreloadOtaAssemblies");
+    }
+
     // Replace MainActivity::UpdateStatus body
     {
         var m = mainAct.Methods.First(x => x.Name == "UpdateStatus");
@@ -411,9 +434,9 @@ void PatchDll(string fileName, bool patchReadyMarker, string? outFileName = null
                 {
                     if (s == ".ready-vb")
                     {
-                        ins.Operand = ".ready-v72";
+                        ins.Operand = ".ready-v73";
                         readyReplacements++;
-                        Console.WriteLine($"  [{fileName}] Ldstr '.ready-vb'->'.ready-v72' in {method.FullName}");
+                        Console.WriteLine($"  [{fileName}] Ldstr '.ready-vb'->'.ready-v73' in {method.FullName}");
                     }
                     else if (s == "4.9.1" && type.FullName.Contains("Bridge") && method.Name.Contains("MoveNext"))
                     {
@@ -462,7 +485,7 @@ void PatchDll(string fileName, bool patchReadyMarker, string? outFileName = null
 
     if (!patchReadyMarker)
     {
-        WeaveHostControls(module, onlyIcon ? enhancer491Dll : enhancerDll);
+        WeaveHostControls(module, onlyIcon ? enhancer491Dll : enhancerDll, hookOtaPreload: !onlyIcon);
     }
 
     asm.Write(outPath);

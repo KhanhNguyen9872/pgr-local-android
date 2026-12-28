@@ -2,14 +2,19 @@ import hashlib
 import os
 import struct
 import subprocess
+import sys
 import zipfile
 import lz4.block
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from axml_arsc_patch import patch_axml, parse_string_pool_strings
 
 WORK = os.environ.get("PGR_WORK_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "work")))
 PATCHED_HOST = os.path.join(WORK, "patched", "PgrPhoneHost_491.dll")
 OUT_DIR = os.environ.get("PGR_OUT_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "out")))
 SRC_APK = os.environ.get("PGR_SRC_HOST_APK", os.path.join(WORK, "base_host.apk"))
 OUT_APK = os.path.join(OUT_DIR, "PGR_Local_Server_4.9.1_Global.apk")
+OUT_SHA = OUT_APK + ".sha256"
 TESTKEY_DIR = os.environ.get("PGR_TESTKEY_DIR", os.path.join(OUT_DIR, "keystore", "aosp_testkey"))
 TESTKEY_PK8 = os.path.join(TESTKEY_DIR, "testkey.pk8")
 TESTKEY_CERT = os.path.join(TESTKEY_DIR, "testkey.x509.pem")
@@ -171,6 +176,10 @@ def verify(out_apk: str) -> None:
     first = rb.stdout.splitlines()[0]
     assert "versionName='4.9.1'" in first, f"Unexpected badging: {first}"
     print("  badging:", first)
+    rp = subprocess.run([AAPT2, "dump", "permissions", out_apk], capture_output=True, text=True, check=True)
+    assert "android.permission.REQUEST_INSTALL_PACKAGES" in rp.stdout, "Missing REQUEST_INSTALL_PACKAGES permission!"
+    assert "android.permission.MANAGE_EXTERNAL_STORAGE" in rp.stdout, "Missing MANAGE_EXTERNAL_STORAGE permission!"
+    print("  permissions: REQUEST_INSTALL_PACKAGES + MANAGE_EXTERNAL_STORAGE OK")
 
 
 def main() -> None:
@@ -187,6 +196,17 @@ def main() -> None:
         new_store = patch_assembly_store(zin.read("lib/arm64-v8a/libassembly-store.so"), {352: host_bytes})
         new_xapp = patch_xamarin_app(zin.read("lib/arm64-v8a/libxamarin-app.so"), new_store)
 
+        print("[*] Patching AndroidManifest.xml (index 73 -> REQUEST_INSTALL_PACKAGES) ...")
+        orig_axml = zin.read("AndroidManifest.xml")
+        _, _, _, orig_strs = parse_string_pool_strings(orig_axml, 8)
+        assert orig_strs[73] == "android.permission.MANAGE_EXTERNAL_STORAGE", f"Expected idx 73 MANAGE_EXTERNAL_STORAGE, got {orig_strs[73]!r}"
+        new_axml, n_changed = patch_axml(orig_axml, repl_index={73: "android.permission.REQUEST_INSTALL_PACKAGES"})
+        assert n_changed == 1, f"Expected 1 replacement in AndroidManifest.xml, got {n_changed}"
+        _, _, _, chk_strs = parse_string_pool_strings(new_axml, 8)
+        assert "android.permission.REQUEST_INSTALL_PACKAGES" in chk_strs
+        assert "android.permission.MANAGE_EXTERNAL_STORAGE" in chk_strs
+        print("  [OK] AndroidManifest.xml patched (REQUEST_INSTALL_PACKAGES added)")
+
         with zipfile.ZipFile(raw_tmp, "w") as zout:
             for info in zin.infolist():
                 if is_sig_entry(info.filename):
@@ -196,6 +216,8 @@ def main() -> None:
                     data = new_store
                 elif name == "lib/arm64-v8a/libxamarin-app.so":
                     data = new_xapp
+                elif name == "AndroidManifest.xml":
+                    data = new_axml
                 else:
                     data = zin.read(name)
 
@@ -227,7 +249,11 @@ def main() -> None:
     ], check=True)
     os.remove(aligned_tmp)
     os.replace(signed_tmp, OUT_APK)
+    apk_sha = hashlib.sha256(open(OUT_APK, "rb").read()).hexdigest().lower()
+    with open(OUT_SHA, "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"{apk_sha}  {os.path.basename(OUT_APK)}\n")
     verify(OUT_APK)
+    print(f"[DONE] {OUT_SHA} ({apk_sha})")
 
 
 if __name__ == "__main__":

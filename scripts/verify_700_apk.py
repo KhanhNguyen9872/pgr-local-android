@@ -7,7 +7,10 @@ import subprocess
 import zipfile
 import lz4.block
 
+OUT_DIR = os.environ.get("PGR_OUT_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "out")))
 OUT_APK = os.path.join(OUT_DIR, "PGR_Local_Server_7.0.0_Global.apk")
+OUT_SHA = OUT_APK + ".sha256"
+SERVER_PACK_SHA = os.path.join(OUT_DIR, "server-pack-7.0.0.zip.sha256")
 OLD_APK = r"./work/base_host.apk"
 OLD_BAK = r".\Output\asc_net.db.bak"
 EXTRACT_DIR = r"./work\verify_extracted"
@@ -63,9 +66,20 @@ with zipfile.ZipFile(OUT_APK, "r") as z:
         for req_tsv in (
             "table/share/statussyncfight/level/sceneconfig/LevelSceneObjectTrigger.tsv",
             "table/share/statussyncfight/levelplay/DlcLevelPlayBt.tsv",
+            "table/manifest.json",
+            "table/share/bigworld/fuben/Stage.tsv",
+            "table/share/bigworld/fuben/bigworldmainline/teamsyspreset/BigWorldStageTeamPresetConfig.tsv",
+            "table/share/statussyncfight/gameplay/relink/Counter2Config.tsv",
+            "table/share/statussyncfight/gameplay/relink/Wrestle2Action.tsv",
+            "table/share/statussyncfight/gameplay/relink/Wrestle2Config.tsv",
+            "table/share/statussyncfight/level/BigWorldStageLevel.tsv",
         ):
-            assert req_tsv in zp.namelist(), f"Missing Chapter 45 TSV in pc-server.zip: {req_tsv}"
-        print(f"Inner pc-server.zip testzip=OK | size={len(pc_bytes):,} B | entries={len(zp.namelist())} | notice SHA256=OK | regions=0 | config=SqlSugar/Sqlite | Ch45 TSVs=OK")
+            assert req_tsv in zp.namelist(), f"Missing TSV in pc-server.zip: {req_tsv}"
+        assert "bundled_server_pack.sha256" in zp.namelist(), "Missing bundled_server_pack.sha256 in pc-server.zip!"
+        bundled_sp_sha = zp.read("bundled_server_pack.sha256").decode("utf-8").strip().lower()
+        disk_sp_sha = open(SERVER_PACK_SHA, "r", encoding="utf-8").read().strip().split()[0].lower()
+        assert bundled_sp_sha == disk_sp_sha, f"bundled_server_pack.sha256 mismatch: {bundled_sp_sha} != {disk_sp_sha}"
+        print(f"Inner pc-server.zip testzip=OK | size={len(pc_bytes):,} B | entries={len(zp.namelist())} | notice SHA256=OK | regions=0 | config=SqlSugar/Sqlite | 96c7d3a TSVs=OK | server-pack SHA256=OK")
 
     print("\n=== 3. Assembly Store 374/374 XALZ + libxamarin-app.so ===")
     store = z.read("lib/arm64-v8a/libassembly-store.so")
@@ -96,8 +110,9 @@ with zipfile.ZipFile(OUT_APK, "r") as z:
         dec = lz4.block.decompress(blob[12:], uncompressed_size=ulen)
         assert len(dec) == ulen, f"decompressed len mismatch at {i}"
         if i == 177:
-            assert ".ready-v72".encode("utf-16le") in dec, "Missing .ready-v72 marker in idx 177!"
+            assert ".ready-v73".encode("utf-16le") in dec, "Missing .ready-v73 marker in idx 177!"
             assert ".ready-vb".encode("utf-16le") not in dec, "Old .ready-vb still present in idx 177!"
+            assert ".ready-v72".encode("utf-16le") not in dec, "Old .ready-v72 still present in idx 177!"
         if i == 352:
             old_icon = struct.pack("<I", 0x7f030000)
             new_icon = struct.pack("<I", 0x7f010000)
@@ -105,7 +120,7 @@ with zipfile.ZipFile(OUT_APK, "r") as z:
             assert dec.count(new_icon) >= 2, f"Expected >=2 new icon 0x7f010000 in idx 352, got {dec.count(new_icon)}!"
         if i in target_indices:
             open(os.path.join(EXTRACT_DIR, f"{i}.dll"), "wb").write(dec)
-    print("ALL 374/374 XALZ assemblies decompressed cleanly & match libxamarin-app.so! idx 177 has .ready-v72, idx 352 has icon 0x7f010000!")
+    print("ALL 374/374 XALZ assemblies decompressed cleanly & match libxamarin-app.so! idx 177 has .ready-v73, idx 352 has icon 0x7f010000!")
 
 print("\n=== 4. zipalign / apksigner / aapt2 ===")
 subprocess.run([ZIPALIGN, "-c", "-P", "16", "4", OUT_APK], check=True)
@@ -125,3 +140,13 @@ rb = subprocess.run([AAPT2, "dump", "badging", OUT_APK], capture_output=True, te
 for ln in rb.stdout.splitlines():
     if any(k in ln for k in ("package:", "application-label:", "native-code:", "sdkVersion:", "targetSdkVersion:")):
         print(" ", ln)
+
+rp = subprocess.run([AAPT2, "dump", "permissions", OUT_APK], capture_output=True, text=True, check=True)
+assert "android.permission.REQUEST_INSTALL_PACKAGES" in rp.stdout, "Missing REQUEST_INSTALL_PACKAGES!"
+assert "android.permission.MANAGE_EXTERNAL_STORAGE" in rp.stdout, "Missing MANAGE_EXTERNAL_STORAGE!"
+print("  permissions: REQUEST_INSTALL_PACKAGES + MANAGE_EXTERNAL_STORAGE OK")
+
+assert os.path.exists(OUT_SHA), f"Missing {OUT_SHA}"
+sha_line = open(OUT_SHA, "r", encoding="utf-8").read().strip().split()[0].lower()
+assert sha_line == new_sha.lower(), f".sha256 mismatch: {sha_line} != {new_sha}"
+print(f"  .sha256 sidecar OK: {sha_line}")

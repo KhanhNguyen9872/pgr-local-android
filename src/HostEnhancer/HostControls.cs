@@ -17,7 +17,7 @@ using AndroidProcess = Android.OS.Process;
 
 namespace PgrPhoneHost
 {
-    public static class HostControls
+    public static partial class HostControls
     {
         private const string RepoUrl = "https://github.com/KhanhNguyen9872/pgr-local-android";
         private const string GmWebUrl = "http://127.0.0.1:32750/gm";
@@ -113,6 +113,31 @@ namespace PgrPhoneHost
         private const int K_TOAST_START_ERR = 88;
         private const int K_TOAST_SAVE_ERR = 89;
         private const int K_TOAST_RESET_ERR = 90;
+        private const int K_UPD_HEADING = 91;
+        private const int K_UPD_CHECKING = 92;
+        private const int K_UPD_UP_TO_DATE = 93;
+        private const int K_UPD_SRV_AVAIL = 94;
+        private const int K_UPD_APK_AVAIL = 95;
+        private const int K_UPD_BOTH_AVAIL = 96;
+        private const int K_UPD_DOWNLOADING = 97;
+        private const int K_UPD_VERIFYING = 98;
+        private const int K_UPD_EXTRACTING = 99;
+        private const int K_UPD_INSTALLING = 100;
+        private const int K_UPD_OFFLINE = 101;
+        private const int K_UPD_SHA_MISMATCH = 102;
+        private const int K_UPD_INSTALL_ERR = 103;
+        private const int K_UPD_BTN_CHECK = 104;
+        private const int K_UPD_BTN_SRV = 105;
+        private const int K_UPD_BTN_APK = 106;
+        private const int K_UPD_ALLOW_INSTALL = 107;
+        private const int K_UPD_OTA_APPLIED = 108;
+        private const int K_UPD_OTA_ROLLBACK = 109;
+        private const int K_UPD_LBL_APK = 110;
+        private const int K_UPD_LBL_SRV = 111;
+        private const int K_UPD_SRC_OTA = 112;
+        private const int K_UPD_SRC_BUNDLED = 113;
+        private const int K_UPD_HINT_70 = 114;
+        private const int K_UPD_HINT_49 = 115;
 
         private static WeakReference<Activity>? _activityRef;
         private static WeakReference<LinearLayout>? _rootRef;
@@ -395,6 +420,31 @@ namespace PgrPhoneHost
                 case K_TOAST_START_ERR: return "Start failed: ";
                 case K_TOAST_SAVE_ERR: return "Save action failed: ";
                 case K_TOAST_RESET_ERR: return "Reset failed: ";
+                case K_UPD_HEADING: return "App Updates";
+                case K_UPD_CHECKING: return "Checking for updates...";
+                case K_UPD_UP_TO_DATE: return "Everything is up to date.";
+                case K_UPD_SRV_AVAIL: return "Server Core update available!";
+                case K_UPD_APK_AVAIL: return "App update (APK) available!";
+                case K_UPD_BOTH_AVAIL: return "App & Server Core updates available!";
+                case K_UPD_DOWNLOADING: return "Downloading... ";
+                case K_UPD_VERIFYING: return "Verifying SHA-256...";
+                case K_UPD_EXTRACTING: return "Applying Server Core update...";
+                case K_UPD_INSTALLING: return "Launching Android installer...";
+                case K_UPD_OFFLINE: return "Update check failed (offline or unreachable).";
+                case K_UPD_SHA_MISMATCH: return "SHA-256 check failed! Update cancelled.";
+                case K_UPD_INSTALL_ERR: return "Update failed: ";
+                case K_UPD_BTN_CHECK: return "Check for Updates";
+                case K_UPD_BTN_SRV: return "Update Server Core";
+                case K_UPD_BTN_APK: return "Update App (APK)";
+                case K_UPD_ALLOW_INSTALL: return "Allow installing unknown apps, then tap Update again.";
+                case K_UPD_OTA_APPLIED: return "Server Core updated! Reopen PGR Local Server to apply.";
+                case K_UPD_OTA_ROLLBACK: return "Previous OTA failed to boot; rolled back safely.";
+                case K_UPD_LBL_APK: return "App SHA-256";
+                case K_UPD_LBL_SRV: return "Server Core";
+                case K_UPD_SRC_OTA: return "OTA";
+                case K_UPD_SRC_BUNDLED: return "Bundled";
+                case K_UPD_HINT_70: return "Server Core updates keep your save & avoid reinstalling the APK.";
+                case K_UPD_HINT_49: return "Verified by SHA-256 before launching Android's installer.";
                 default: return "";
             }
         }
@@ -493,6 +543,31 @@ namespace PgrPhoneHost
                 case K_TOAST_START_ERR: return "Khởi động thất bại: ";
                 case K_TOAST_SAVE_ERR: return "Thao tác save thất bại: ";
                 case K_TOAST_RESET_ERR: return "Đặt lại thất bại: ";
+                case K_UPD_HEADING: return "Cập nhật ứng dụng";
+                case K_UPD_CHECKING: return "Đang kiểm tra cập nhật...";
+                case K_UPD_UP_TO_DATE: return "Đang ở phiên bản mới nhất.";
+                case K_UPD_SRV_AVAIL: return "Có bản cập nhật lõi máy chủ!";
+                case K_UPD_APK_AVAIL: return "Có bản cập nhật ứng dụng (APK)!";
+                case K_UPD_BOTH_AVAIL: return "Có bản cập nhật APK & lõi máy chủ!";
+                case K_UPD_DOWNLOADING: return "Đang tải... ";
+                case K_UPD_VERIFYING: return "Đang kiểm tra SHA-256...";
+                case K_UPD_EXTRACTING: return "Đang áp dụng cập nhật lõi máy chủ...";
+                case K_UPD_INSTALLING: return "Đang mở trình cài đặt Android...";
+                case K_UPD_OFFLINE: return "Không thể kiểm tra cập nhật (mất mạng?).";
+                case K_UPD_SHA_MISMATCH: return "Sai mã SHA-256! Đã hủy cập nhật.";
+                case K_UPD_INSTALL_ERR: return "Cập nhật thất bại: ";
+                case K_UPD_BTN_CHECK: return "Kiểm tra cập nhật";
+                case K_UPD_BTN_SRV: return "Cập nhật lõi máy chủ";
+                case K_UPD_BTN_APK: return "Cập nhật ứng dụng (APK)";
+                case K_UPD_ALLOW_INSTALL: return "Hãy bật quyền cài ứng dụng không rõ nguồn gốc rồi bấm Cập nhật lại.";
+                case K_UPD_OTA_APPLIED: return "Đã cập nhật lõi máy chủ! Mở lại PGR Local Server để áp dụng.";
+                case K_UPD_OTA_ROLLBACK: return "Bản OTA trước lỗi khởi động; đã tự khôi phục an toàn.";
+                case K_UPD_LBL_APK: return "SHA-256 app";
+                case K_UPD_LBL_SRV: return "Lõi máy chủ";
+                case K_UPD_SRC_OTA: return "OTA";
+                case K_UPD_SRC_BUNDLED: return "Mặc định";
+                case K_UPD_HINT_70: return "Cập nhật lõi máy chủ giữ nguyên save và không cần cài lại APK.";
+                case K_UPD_HINT_49: return "Tự kiểm tra SHA-256 trước khi mở trình cài đặt Android.";
                 default: return TrEn(k);
             }
         }
@@ -591,6 +666,31 @@ namespace PgrPhoneHost
                 case K_TOAST_START_ERR: return "Gagal memulai: ";
                 case K_TOAST_SAVE_ERR: return "Aksi save gagal: ";
                 case K_TOAST_RESET_ERR: return "Reset gagal: ";
+                case K_UPD_HEADING: return "Pembaruan Aplikasi";
+                case K_UPD_CHECKING: return "Memeriksa pembaruan...";
+                case K_UPD_UP_TO_DATE: return "Semua sudah versi terbaru.";
+                case K_UPD_SRV_AVAIL: return "Pembaruan Inti Server tersedia!";
+                case K_UPD_APK_AVAIL: return "Pembaruan Aplikasi (APK) tersedia!";
+                case K_UPD_BOTH_AVAIL: return "Pembaruan APK & Inti Server tersedia!";
+                case K_UPD_DOWNLOADING: return "Mengunduh... ";
+                case K_UPD_VERIFYING: return "Memverifikasi SHA-256...";
+                case K_UPD_EXTRACTING: return "Menerapkan pembaruan Inti Server...";
+                case K_UPD_INSTALLING: return "Membuka installer Android...";
+                case K_UPD_OFFLINE: return "Gagal memeriksa pembaruan (offline?).";
+                case K_UPD_SHA_MISMATCH: return "SHA-256 tidak cocok! Pembaruan dibatalkan.";
+                case K_UPD_INSTALL_ERR: return "Pembaruan gagal: ";
+                case K_UPD_BTN_CHECK: return "Cek Pembaruan";
+                case K_UPD_BTN_SRV: return "Perbarui Inti Server";
+                case K_UPD_BTN_APK: return "Perbarui Aplikasi (APK)";
+                case K_UPD_ALLOW_INSTALL: return "Izinkan instalasi aplikasi tidak dikenal, lalu tekan Perbarui lagi.";
+                case K_UPD_OTA_APPLIED: return "Inti Server diperbarui! Buka ulang PGR Local Server.";
+                case K_UPD_OTA_ROLLBACK: return "OTA sebelumnya gagal; kembali ke bawaan dengan aman.";
+                case K_UPD_LBL_APK: return "SHA-256 App";
+                case K_UPD_LBL_SRV: return "Inti Server";
+                case K_UPD_SRC_OTA: return "OTA";
+                case K_UPD_SRC_BUNDLED: return "Bawaan";
+                case K_UPD_HINT_70: return "Pembaruan Inti Server menjaga save tanpa instal ulang APK.";
+                case K_UPD_HINT_49: return "Diverifikasi SHA-256 sebelum membuka installer Android.";
                 default: return TrEn(k);
             }
         }
@@ -689,6 +789,31 @@ namespace PgrPhoneHost
                 case K_TOAST_START_ERR: return "启动失败：";
                 case K_TOAST_SAVE_ERR: return "存档操作失败：";
                 case K_TOAST_RESET_ERR: return "重置失败：";
+                case K_UPD_HEADING: return "应用更新";
+                case K_UPD_CHECKING: return "正在检查更新...";
+                case K_UPD_UP_TO_DATE: return "当前已是最新版本。";
+                case K_UPD_SRV_AVAIL: return "发现服务端核心更新！";
+                case K_UPD_APK_AVAIL: return "发现应用 (APK) 更新！";
+                case K_UPD_BOTH_AVAIL: return "发现应用与服务端核心更新！";
+                case K_UPD_DOWNLOADING: return "正在下载... ";
+                case K_UPD_VERIFYING: return "正在校验 SHA-256...";
+                case K_UPD_EXTRACTING: return "正在应用服务端核心更新...";
+                case K_UPD_INSTALLING: return "正在启动 Android 安装器...";
+                case K_UPD_OFFLINE: return "检查更新失败（网络不可用？）。";
+                case K_UPD_SHA_MISMATCH: return "SHA-256 校验失败！已取消更新。";
+                case K_UPD_INSTALL_ERR: return "更新失败：";
+                case K_UPD_BTN_CHECK: return "检查更新";
+                case K_UPD_BTN_SRV: return "更新服务端核心";
+                case K_UPD_BTN_APK: return "更新应用 (APK)";
+                case K_UPD_ALLOW_INSTALL: return "请先允许安装未知应用，然后再次点击更新。";
+                case K_UPD_OTA_APPLIED: return "服务端核心已更新！请重新打开 PGR Local Server。";
+                case K_UPD_OTA_ROLLBACK: return "上次 OTA 启动失败，已自动回滚。";
+                case K_UPD_LBL_APK: return "应用 SHA-256";
+                case K_UPD_LBL_SRV: return "服务端核心";
+                case K_UPD_SRC_OTA: return "OTA";
+                case K_UPD_SRC_BUNDLED: return "内置";
+                case K_UPD_HINT_70: return "服务端核心更新会保留存档，无需重新安装 APK。";
+                case K_UPD_HINT_49: return "安装前自动通过 SHA-256 校验安装包完整性。";
                 default: return TrEn(k);
             }
         }
@@ -787,6 +912,31 @@ namespace PgrPhoneHost
                 case K_TOAST_START_ERR: return "起動に失敗しました：";
                 case K_TOAST_SAVE_ERR: return "セーブ操作に失敗しました：";
                 case K_TOAST_RESET_ERR: return "リセットに失敗しました：";
+                case K_UPD_HEADING: return "アプリ更新";
+                case K_UPD_CHECKING: return "更新を確認中...";
+                case K_UPD_UP_TO_DATE: return "すべて最新です。";
+                case K_UPD_SRV_AVAIL: return "サーバーコアの更新があります！";
+                case K_UPD_APK_AVAIL: return "アプリ (APK) の更新があります！";
+                case K_UPD_BOTH_AVAIL: return "アプリとサーバーコアの更新があります！";
+                case K_UPD_DOWNLOADING: return "ダウンロード中... ";
+                case K_UPD_VERIFYING: return "SHA-256 を検証中...";
+                case K_UPD_EXTRACTING: return "サーバーコアを更新中...";
+                case K_UPD_INSTALLING: return "Android インストーラーを起動中...";
+                case K_UPD_OFFLINE: return "更新を確認できませんでした（オフライン？）。";
+                case K_UPD_SHA_MISMATCH: return "SHA-256 不一致のため更新を中止しました。";
+                case K_UPD_INSTALL_ERR: return "更新に失敗しました：";
+                case K_UPD_BTN_CHECK: return "更新を確認";
+                case K_UPD_BTN_SRV: return "サーバーコアを更新";
+                case K_UPD_BTN_APK: return "アプリを更新 (APK)";
+                case K_UPD_ALLOW_INSTALL: return "不明なアプリのインストールを許可し、再度更新を押してください。";
+                case K_UPD_OTA_APPLIED: return "サーバーコア更新完了！アプリを開き直してください。";
+                case K_UPD_OTA_ROLLBACK: return "前回の OTA が起動失敗したため安全に復元しました。";
+                case K_UPD_LBL_APK: return "アプリ SHA-256";
+                case K_UPD_LBL_SRV: return "サーバーコア";
+                case K_UPD_SRC_OTA: return "OTA";
+                case K_UPD_SRC_BUNDLED: return "内蔵";
+                case K_UPD_HINT_70: return "サーバーコア更新はセーブを保持し、APK 再インストール不要です。";
+                case K_UPD_HINT_49: return "インストール前に SHA-256 で自動検証します。";
                 default: return TrEn(k);
             }
         }
@@ -1445,7 +1595,9 @@ namespace PgrPhoneHost
                 if (ready)
                 {
                     _serviceStarting = false;
-#if NO_CDN_CARD
+#if !NO_CDN_CARD
+                    MarkOtaBootSucceeded();
+#else
                     if (!_applied491ForCurrentRun && IsForceOpenEventsEnabled())
                     {
                         ApplyForceOpenEvents491(true);
@@ -1626,6 +1778,8 @@ namespace PgrPhoneHost
                     StyleButton(act, evBtn, Tr(K_EV_ENABLE), "#20242E", "#252A34", "#ECECF0");
                 }
             }
+
+            RefreshUpdaterUi(act);
         }
 
         private static void OnLanguageSelected(object? sender, AdapterView.ItemSelectedEventArgs e)
@@ -2115,11 +2269,14 @@ namespace PgrPhoneHost
                 rootLayout.AddView(eventsCard, evCardLp);
             }
 
+            AttachUpdaterCard(activity, rootLayout, eventsCard);
+
             RefreshAllControls();
             if (!IsServiceReady())
             {
                 ScheduleStatusBurst(true);
             }
+            ScheduleAutoUpdateCheck();
         }
 
         public static void AttachSaveManager(Activity activity, LinearLayout row, Button button)

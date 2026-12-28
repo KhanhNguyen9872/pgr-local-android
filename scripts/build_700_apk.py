@@ -19,6 +19,8 @@ ASC_BIN = os.path.join(WORK, "InfiniteLoop", "AscNet", "bin", "Release", "net8.0
 OUT_DIR = os.environ.get("PGR_OUT_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "out")))
 SRC_APK = os.environ.get("PGR_SRC_HOST_APK", os.path.join(WORK, "base_host.apk"))
 OUT_APK = os.path.join(OUT_DIR, "PGR_Local_Server_7.0.0_Global.apk")
+OUT_SHA = OUT_APK + ".sha256"
+SERVER_PACK_SHA_FILE = os.path.join(OUT_DIR, "server-pack-7.0.0.zip.sha256")
 TESTKEY_DIR = os.environ.get("PGR_TESTKEY_DIR", os.path.join(OUT_DIR, "keystore", "aosp_testkey"))
 TESTKEY_PK8 = os.path.join(TESTKEY_DIR, "testkey.pk8")
 TESTKEY_CERT = os.path.join(TESTKEY_DIR, "testkey.x509.pem")
@@ -171,6 +173,13 @@ def build_pc_server_zip(src_apk_zip: zipfile.ZipFile) -> bytes:
                         continue
                     zout.write(full, rel)
         zout.writestr("Configs/config.json", SQL_CONFIG_JSON.encode("utf-8"))
+        if os.path.exists(SERVER_PACK_SHA_FILE):
+            sp_hash = open(SERVER_PACK_SHA_FILE, "r", encoding="utf-8").read().strip().split()[0].lower()
+            assert len(sp_hash) == 64 and all(c in "0123456789abcdef" for c in sp_hash), f"Bad server-pack sha256: {sp_hash!r}"
+            zout.writestr("bundled_server_pack.sha256", (sp_hash + "\n").encode("utf-8"))
+            print(f"  [OK] Embedded bundled_server_pack.sha256 = {sp_hash}")
+        else:
+            raise FileNotFoundError(f"Run build_server_pack_700.py first! Missing: {SERVER_PACK_SHA_FILE}")
         for fn, blob in root_copies.items():
             zout.writestr(fn, blob)
 
@@ -214,13 +223,21 @@ def main():
         new_xapp = patch_xamarin_app(orig_xapp, new_store)
         print(f"  [OK] libassembly-store.so: {len(orig_store):,} -> {len(new_store):,} B")
 
-        print("[*] Patching AndroidManifest.xml versionName 4.9.1 -> 7.0.0 ...")
+        print("[*] Patching AndroidManifest.xml (versionName 4.9.1 -> 7.0.0, index 73 -> REQUEST_INSTALL_PACKAGES) ...")
         orig_axml = zin.read("AndroidManifest.xml")
-        new_axml, n_changed = patch_axml(orig_axml, repl_exact={"4.9.1": "7.0.0"})
-        assert n_changed >= 1, f"Expected >=1 replacement of '4.9.1' in AndroidManifest.xml, got {n_changed}"
+        _, _, _, orig_strs = parse_string_pool_strings(orig_axml, 8)
+        assert orig_strs[73] == "android.permission.MANAGE_EXTERNAL_STORAGE", f"Expected idx 73 MANAGE_EXTERNAL_STORAGE, got {orig_strs[73]!r}"
+        new_axml, n_changed = patch_axml(
+            orig_axml,
+            repl_exact={"4.9.1": "7.0.0"},
+            repl_index={73: "android.permission.REQUEST_INSTALL_PACKAGES"},
+        )
+        assert n_changed >= 2, f"Expected >=2 replacements in AndroidManifest.xml, got {n_changed}"
         _, _, _, chk_strs = parse_string_pool_strings(new_axml, 8)
         assert "7.0.0" in chk_strs and "com.moan.moxiaohero.localhost.v49" in chk_strs
-        print(f"  [OK] AndroidManifest.xml patched ({n_changed} replacement)")
+        assert "android.permission.REQUEST_INSTALL_PACKAGES" in chk_strs
+        assert "android.permission.MANAGE_EXTERNAL_STORAGE" in chk_strs
+        print(f"  [OK] AndroidManifest.xml patched ({n_changed} replacements)")
 
         kept_libs = []
         with zipfile.ZipFile(raw_tmp, "w") as zout:
@@ -278,7 +295,11 @@ def main():
     ], check=True)
     os.remove(aligned_tmp)
     os.replace(signed_tmp, OUT_APK)
-    print(f"[DONE] {OUT_APK}: {os.path.getsize(OUT_APK):,} B ({os.path.getsize(OUT_APK)/1048576:.2f} MiB)")
+    apk_sha = hashlib.sha256(open(OUT_APK, "rb").read()).hexdigest().lower()
+    with open(OUT_SHA, "w", encoding="utf-8", newline="\n") as f:
+        f.write(f"{apk_sha}  {os.path.basename(OUT_APK)}\n")
+    print(f"[DONE] {OUT_APK}: {os.path.getsize(OUT_APK):,} B ({os.path.getsize(OUT_APK)/1048576:.2f} MiB) sha256={apk_sha}")
+    print(f"[DONE] {OUT_SHA}")
 
 
 if __name__ == "__main__":
