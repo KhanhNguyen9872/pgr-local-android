@@ -2,6 +2,13 @@
 
 All notable player-facing changes to **PGR Local Server (Android arm64)** are documented here.
 
+## v7.0.0 — Unbundled Thin Local Server Host (~87 MB)
+
+### Changed
+- **Unbundled the InfiniteLoop Server Core from `PGR_Local_Server_7.0.0_Global.apk`** (APK shrunk from ~152 MB to ~87 MB): `assets/pc-server.zip` now contains only the 4 tiny host bootstrap files (`2.1 KB`) and `AscNet*.dll` slots in `libassembly-store.so` hold empty `1.5 KB` stubs.
+- On first launch, the app automatically downloads `server-pack-7.0.0.zip` (~62 MB), verifies SHA-256, extracts to app storage, preloads all 5 assemblies, and hot-starts the server immediately without restarting.
+- Upgrading the thin APK preserves the downloaded Server Core and user save data.
+
 ## v7.0.0 — Online P2P Multiplayer (Shared InfiniteLoop Network)
 
 ### Added

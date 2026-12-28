@@ -54,33 +54,18 @@ with zipfile.ZipFile(OUT_APK, "r") as z:
     print("GM HTML title verified: 7.0.0")
 
     pc_bytes = z.read("assets/pc-server.zip")
+    assert len(pc_bytes) < 100_000, f"Expected thin pc-server.zip (<100 KB), got {len(pc_bytes):,} B"
     with zipfile.ZipFile(io.BytesIO(pc_bytes), "r") as zp:
         assert zp.testzip() is None, "Inner pc-server.zip testzip failed!"
         nh = hashlib.sha256(zp.read(NOTICE_NAME)).hexdigest().upper()
         assert nh == NOTICE_SHA256, f"Notice SHA-256 mismatch: {nh}"
         cfg = json.loads(zp.read("Configs/config.json").decode("utf-8"))
         assert cfg["Database"]["Provider"] == "SqlSugar" and cfg["Database"]["SqlSugarDbType"] == "Sqlite"
-        vc = json.loads(zp.read("Configs/version_config.json").decode("utf-8"))
-        assert "com.kurogame.gplay.punishing.grayraven.en" in vc["7.0.0"]["Packages"]
-        regions = [n for n in zp.namelist() if n.startswith("regions/")]
-        assert not regions, f"Unexpected regions/ entries: {regions[:5]}"
-        for req_tsv in (
-            "table/share/statussyncfight/level/sceneconfig/LevelSceneObjectTrigger.tsv",
-            "table/share/statussyncfight/levelplay/DlcLevelPlayBt.tsv",
-            "table/manifest.json",
-            "table/share/bigworld/fuben/Stage.tsv",
-            "table/share/bigworld/fuben/bigworldmainline/teamsyspreset/BigWorldStageTeamPresetConfig.tsv",
-            "table/share/statussyncfight/gameplay/relink/Counter2Config.tsv",
-            "table/share/statussyncfight/gameplay/relink/Wrestle2Action.tsv",
-            "table/share/statussyncfight/gameplay/relink/Wrestle2Config.tsv",
-            "table/share/statussyncfight/level/BigWorldStageLevel.tsv",
-        ):
-            assert req_tsv in zp.namelist(), f"Missing TSV in pc-server.zip: {req_tsv}"
-        assert "bundled_server_pack.sha256" in zp.namelist(), "Missing bundled_server_pack.sha256 in pc-server.zip!"
-        bundled_sp_sha = zp.read("bundled_server_pack.sha256").decode("utf-8").strip().lower()
-        disk_sp_sha = open(SERVER_PACK_SHA, "r", encoding="utf-8").read().strip().split()[0].lower()
-        assert bundled_sp_sha == disk_sp_sha, f"bundled_server_pack.sha256 mismatch: {bundled_sp_sha} != {disk_sp_sha}"
-        print(f"Inner pc-server.zip testzip=OK | size={len(pc_bytes):,} B | entries={len(zp.namelist())} | notice SHA256=OK | regions=0 | config=SqlSugar/Sqlite | 96c7d3a TSVs=OK | server-pack SHA256=OK")
+        names = zp.namelist()
+        assert not any(n.startswith("table/") for n in names), "Thin pc-server.zip must NOT contain table/!"
+        assert not any(n.startswith("Data/") for n in names), "Thin pc-server.zip must NOT contain Data/!"
+        assert "bundled_server_pack.sha256" not in names, "Thin pc-server.zip must NOT contain bundled_server_pack.sha256!"
+        print(f"Inner THIN pc-server.zip testzip=OK | size={len(pc_bytes):,} B | entries={len(names)} | notice SHA256=OK | config=SqlSugar/Sqlite | table/Data=0")
 
     print("\n=== 3. Assembly Store 374/374 XALZ + libxamarin-app.so ===")
     store = z.read("lib/arm64-v8a/libassembly-store.so")
@@ -110,6 +95,8 @@ with zipfile.ZipFile(OUT_APK, "r") as z:
         assert x_ulen == ulen, f"xamarin-app mismatch at idx={i} desc_idx={d_idx}: {x_ulen} != {ulen}"
         dec = lz4.block.decompress(blob[12:], uncompressed_size=ulen)
         assert len(dec) == ulen, f"decompressed len mismatch at {i}"
+        if i in (179, 180, 181, 182, 183):
+            assert len(dec) < 16384, f"Expected stub AscNet DLL at idx={i}, got {len(dec):,} B!"
         if i == 177:
             assert ".ready-v73".encode("utf-16le") in dec, "Missing .ready-v73 marker in idx 177!"
             assert ".ready-vb".encode("utf-16le") not in dec, "Old .ready-vb still present in idx 177!"
@@ -121,7 +108,25 @@ with zipfile.ZipFile(OUT_APK, "r") as z:
             assert dec.count(new_icon) >= 2, f"Expected >=2 new icon 0x7f010000 in idx 352, got {dec.count(new_icon)}!"
         if i in target_indices:
             open(os.path.join(EXTRACT_DIR, f"{i}.dll"), "wb").write(dec)
-    print("ALL 374/374 XALZ assemblies decompressed cleanly & match libxamarin-app.so! idx 177 has .ready-v73, idx 352 has icon 0x7f010000!")
+    print("ALL 374/374 XALZ assemblies decompressed cleanly & match libxamarin-app.so! idx 179..183 are stubs, idx 177 has .ready-v73, idx 352 has icon 0x7f010000!")
+
+# Verify standalone server-pack-7.0.0.zip on disk still holds full core
+sp_zip = SERVER_PACK_SHA[:-7]
+assert os.path.exists(sp_zip) and os.path.exists(SERVER_PACK_SHA), "Missing server-pack-7.0.0.zip or .sha256 on disk!"
+disk_sp_sha = open(SERVER_PACK_SHA, "r", encoding="utf-8").read().strip().split()[0].lower()
+actual_sp_sha = hashlib.sha256(open(sp_zip, "rb").read()).hexdigest().lower()
+assert disk_sp_sha == actual_sp_sha, f"server-pack sha256 mismatch: {disk_sp_sha} != {actual_sp_sha}"
+with zipfile.ZipFile(sp_zip, "r") as zsp:
+    assert zsp.testzip() is None
+    for req in (
+        "dlls/AscNet.Logging.dll", "dlls/AscNet.Common.dll", "dlls/AscNet.GameServer.dll",
+        "dlls/AscNet.SDKServer.dll", "dlls/AscNet.dll",
+        "resources/table/manifest.json",
+        "resources/table/share/bigworld/fuben/Stage.tsv",
+        "resources/table/share/statussyncfight/gameplay/relink/Wrestle2Action.tsv",
+    ):
+        assert req in zsp.namelist(), f"Missing {req} in server-pack-7.0.0.zip!"
+print(f"Standalone server-pack-7.0.0.zip OK: {os.path.getsize(sp_zip):,} B sha256={actual_sp_sha}")
 
 print("\n=== 4. zipalign / apksigner / aapt2 ===")
 subprocess.run([ZIPALIGN, "-c", "-P", "16", "4", OUT_APK], check=True)

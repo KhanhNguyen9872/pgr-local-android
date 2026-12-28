@@ -60,6 +60,8 @@ namespace PgrPhoneHost
         private static bool _otaActive;
         private static bool _otaBootMarked;
         private static bool _otaRolledBack;
+        private static bool _bridgeStarted;
+        private static WeakReference<Service>? _pendingBridgeServiceRef;
         private static string _localServerSha = string.Empty;
         private static string _remoteServerSha = string.Empty;
         private static bool _serverUpdateAvailable;
@@ -144,26 +146,99 @@ namespace PgrPhoneHost
             _otaActive = false;
         }
 
+        public static bool IsServerCoreInstalled()
+        {
+            try
+            {
+                string dllsDir = GetOtaDllsDir();
+                if (!Directory.Exists(dllsDir))
+                {
+                    return false;
+                }
+                for (int i = 0; i < 5; i++)
+                {
+                    if (!File.Exists(IoPath.Combine(dllsDir, GetOtaDllName(i))))
+                    {
+                        return false;
+                    }
+                }
+                string vcPath = IoPath.Combine(Application.Context.FilesDir!.AbsolutePath, "server49", "Configs", "version_config.json");
+                return File.Exists(vcPath);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void InvokeBridgeStart(object host)
+        {
+            try
+            {
+                Type? brType = Type.GetType("PgrRuntime.Bridge, PgrRuntime");
+                MethodInfo? mStart = brType?.GetMethod("Start", BindingFlags.Static | BindingFlags.Public);
+                if (mStart != null)
+                {
+                    object[] args = new object[1];
+                    args[0] = host;
+                    mStart.Invoke(null, args);
+                    _bridgeStarted = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("PgrOta", "Bridge.Start invoke failed: " + ex.ToString());
+            }
+        }
+
+        public static void StartBridgeOrFetchCore(object host)
+        {
+            if (host is Service svc)
+            {
+                _pendingBridgeServiceRef = new WeakReference<Service>(svc);
+            }
+            if (IsServerCoreInstalled())
+            {
+                PreloadOtaAssemblies();
+                if (_otaActive)
+                {
+                    InitP2POnServiceCreate();
+                    InvokeBridgeStart(host);
+                    return;
+                }
+            }
+            Log.Info("PgrOta", "Server Core not installed (thin host APK); starting automatic download.");
+            _serverUpdateAvailable = true;
+            _updState = 12;
+            PostUpdaterUiRefresh();
+            StartServerPackWorkerInternal();
+        }
+
+        public static void StopGameServerIfLoaded()
+        {
+            if (!_otaActive)
+            {
+                return;
+            }
+            try
+            {
+                Type? srvType = Type.GetType("AscNet.GameServer.Server, AscNet.GameServer");
+                object? inst = srvType?.GetProperty("Instance", BindingFlags.Static | BindingFlags.Public)?.GetValue(null);
+                inst?.GetType().GetMethod("Stop", BindingFlags.Instance | BindingFlags.Public)?.Invoke(inst, null);
+            }
+            catch
+            {
+            }
+        }
+
         public static void PreloadOtaAssemblies()
         {
             if (_otaPreloaded)
             {
                 return;
             }
-            _otaPreloaded = true;
             try
             {
-                string currentStamp = GetApkStamp();
-                string stampPath = GetOtaApkStampPath();
-                string savedStamp = File.Exists(stampPath) ? File.ReadAllText(stampPath).Trim() : string.Empty;
-                if (!string.IsNullOrEmpty(currentStamp) && currentStamp != savedStamp)
-                {
-                    Log.Info("PgrOta", "APK stamp changed (" + savedStamp + " -> " + currentStamp + "); clearing stale OTA.");
-                    ClearOtaState();
-                    File.WriteAllText(stampPath, currentStamp);
-                    return;
-                }
-
                 string dllsDir = GetOtaDllsDir();
                 if (!Directory.Exists(dllsDir))
                 {
@@ -175,7 +250,7 @@ namespace PgrPhoneHost
                     string p = IoPath.Combine(dllsDir, GetOtaDllName(i));
                     if (!File.Exists(p))
                     {
-                        Log.Warn("PgrOta", "Missing OTA DLL: " + p + "; clearing OTA.");
+                        Log.Warn("PgrOta", "Missing OTA DLL: " + p + "; clearing OTA for re-download.");
                         ClearOtaState();
                         return;
                     }
@@ -184,7 +259,7 @@ namespace PgrPhoneHost
                 string pendingPath = GetOtaBootPendingPath();
                 if (File.Exists(pendingPath))
                 {
-                    Log.Warn("PgrOta", "Previous OTA boot did not finish cleanly; rolling back to bundled APK DLLs.");
+                    Log.Warn("PgrOta", "Previous Server Core boot did not finish cleanly; clearing OTA for clean re-download.");
                     ClearOtaState();
                     _otaRolledBack = true;
                     _updState = 11;
@@ -201,10 +276,11 @@ namespace PgrPhoneHost
                     Log.Info("PgrOta", "Preloaded " + GetOtaDllName(i) + " loc=" + asm.Location + " mvid=" + asm.ManifestModule.ModuleVersionId.ToString());
                 }
                 _otaActive = true;
+                _otaPreloaded = true;
             }
             catch (Exception ex)
             {
-                Log.Error("PgrOta", "OTA preload failed, rolling back: " + ex.ToString());
+                Log.Error("PgrOta", "OTA preload failed, clearing for re-download: " + ex.ToString());
                 ClearOtaState();
                 _otaRolledBack = true;
                 _updState = 11;
@@ -244,6 +320,11 @@ namespace PgrPhoneHost
 
         private static string ReadLocalServerSha()
         {
+            if (!IsServerCoreInstalled())
+            {
+                _localServerSha = string.Empty;
+                return string.Empty;
+            }
             if (!string.IsNullOrEmpty(_localServerSha))
             {
                 return _localServerSha;
@@ -251,25 +332,9 @@ namespace PgrPhoneHost
             try
             {
                 string otaShaPath = GetOtaServerShaPath();
-                if (_otaActive && File.Exists(otaShaPath))
+                if (File.Exists(otaShaPath))
                 {
                     string? parsed = ParseSha256Text(File.ReadAllText(otaShaPath));
-                    if (!string.IsNullOrEmpty(parsed))
-                    {
-                        _localServerSha = parsed;
-                        return parsed;
-                    }
-                }
-            }
-            catch
-            {
-            }
-            try
-            {
-                string bundledPath = IoPath.Combine(Application.Context.FilesDir!.AbsolutePath, "server49", "bundled_server_pack.sha256");
-                if (File.Exists(bundledPath))
-                {
-                    string? parsed = ParseSha256Text(File.ReadAllText(bundledPath));
                     if (!string.IsNullOrEmpty(parsed))
                     {
                         _localServerSha = parsed;
@@ -584,6 +649,7 @@ namespace PgrPhoneHost
                 _apkUpdateAvailable = !string.IsNullOrEmpty(localApk) && !string.Equals(localApk, remoteApk, StringComparison.OrdinalIgnoreCase);
 
 #if !NO_CDN_CARD
+                bool coreInstalled = IsServerCoreInstalled();
                 string localSrv = ReadLocalServerSha();
                 try
                 {
@@ -591,20 +657,20 @@ namespace PgrPhoneHost
                     if (!string.IsNullOrEmpty(remoteSrv))
                     {
                         _remoteServerSha = remoteSrv;
-                        _serverUpdateAvailable = !string.IsNullOrEmpty(localSrv) && !string.Equals(localSrv, remoteSrv, StringComparison.OrdinalIgnoreCase);
+                        _serverUpdateAvailable = !coreInstalled || string.IsNullOrEmpty(localSrv) || !string.Equals(localSrv, remoteSrv, StringComparison.OrdinalIgnoreCase);
                     }
                     else
                     {
-                        _serverUpdateAvailable = false;
+                        _serverUpdateAvailable = !coreInstalled;
                     }
                 }
                 catch
                 {
-                    _serverUpdateAvailable = false;
+                    _serverUpdateAvailable = !coreInstalled;
                 }
                 if (_apkUpdateAvailable || _serverUpdateAvailable)
                 {
-                    _updState = 3;
+                    _updState = !coreInstalled ? 12 : 3;
                 }
                 else
                 {
@@ -634,13 +700,8 @@ namespace PgrPhoneHost
         }
 
 #if !NO_CDN_CARD
-        private static void OnUpdateServerCoreClick(object? sender, EventArgs e)
+        private static void StartServerPackWorkerInternal()
         {
-            if (string.IsNullOrEmpty(_remoteServerSha))
-            {
-                StartUpdateCheck(false);
-                return;
-            }
             if (Interlocked.CompareExchange(ref _updBusy, 1, 0) != 0)
             {
                 return;
@@ -653,6 +714,11 @@ namespace PgrPhoneHost
             Thread t = new Thread(new ThreadStart(ServerPackUpdateWorker));
             t.IsBackground = true;
             t.Start();
+        }
+
+        private static void OnUpdateServerCoreClick(object? sender, EventArgs e)
+        {
+            StartServerPackWorkerInternal();
         }
 
         private static string? SanitizeZipEntryPath(string rawName)
@@ -753,6 +819,16 @@ namespace PgrPhoneHost
             string serverDir = IoPath.Combine(Application.Context.FilesDir!.AbsolutePath, "server49");
             try
             {
+                if (string.IsNullOrEmpty(_remoteServerSha))
+                {
+                    string? fetchedSha = ParseSha256Text(FetchUrlString(ServerPackShaUrl));
+                    if (string.IsNullOrEmpty(fetchedSha))
+                    {
+                        throw new IOException("Invalid server-pack SHA-256 response");
+                    }
+                    _remoteServerSha = fetchedSha;
+                }
+
                 DownloadUrlToFile(ServerPackZipUrl, tmpZip);
                 _updState = 5;
                 PostUpdaterUiRefresh();
@@ -782,15 +858,33 @@ namespace PgrPhoneHost
                 TryDeleteDir(finalDir);
                 Directory.Move(stagingDir, finalDir);
                 File.WriteAllText(GetOtaServerShaPath(), actualSha + "\n");
-                string stamp = GetApkStamp();
-                if (!string.IsNullOrEmpty(stamp))
-                {
-                    File.WriteAllText(GetOtaApkStampPath(), stamp);
-                }
                 TryDeleteFile(GetOtaBootPendingPath());
                 TryDeleteFile(tmpZip);
                 _localServerSha = actualSha;
                 _serverUpdateAvailable = false;
+                _otaRolledBack = false;
+
+                if (!_otaActive && !_bridgeStarted)
+                {
+                    Log.Info("PgrOta", "Initial Server Core installed (" + ShortHash(actualSha) + "); hot-starting without restart.");
+                    PreloadOtaAssemblies();
+                    if (_otaActive)
+                    {
+                        InitP2POnServiceCreate();
+                        Service? svc = null;
+                        if (_pendingBridgeServiceRef != null) _pendingBridgeServiceRef.TryGetTarget(out svc);
+                        if (svc == null) svc = GetServiceInstance();
+                        if (svc != null)
+                        {
+                            InvokeBridgeStart(svc);
+                        }
+                        _updState = 2;
+                        _updDetail = string.Empty;
+                        PostUpdaterUiRefresh();
+                        ScheduleStatusBurst(true);
+                        return;
+                    }
+                }
 
                 EnsureUpdaterRunnables();
                 if (_uiHandler != null)
@@ -803,7 +897,15 @@ namespace PgrPhoneHost
                 Log.Error("PgrOta", "Server pack update failed: " + ex.ToString());
                 TryDeleteFile(tmpZip);
                 TryDeleteDir(stagingDir);
-                _updState = 10;
+                if (!IsServerCoreInstalled())
+                {
+                    _serverUpdateAvailable = true;
+                    _updState = 12;
+                }
+                else
+                {
+                    _updState = 10;
+                }
                 _updDetail = ex.Message;
                 PostUpdaterUiRefresh();
             }
@@ -1175,11 +1277,14 @@ namespace PgrPhoneHost
             SetTvText(_updHintRef, Tr(K_UPD_HINT_49));
             string infoText = Tr(K_UPD_LBL_APK) + ": " + ShortHash(_localApkSha);
 #else
-            SetBtnText(_updSrvBtnRef, Tr(K_UPD_BTN_SRV));
+            bool coreInstalled = IsServerCoreInstalled();
+            SetBtnText(_updSrvBtnRef, coreInstalled ? Tr(K_UPD_BTN_SRV) : Tr(K_UPD_BTN_DL_SRV));
             SetTvText(_updHintRef, Tr(K_UPD_HINT_70));
-            string srvSrc = _otaActive ? Tr(K_UPD_SRC_OTA) : Tr(K_UPD_SRC_BUNDLED);
+            string srvInfo = coreInstalled
+                ? (ShortHash(ReadLocalServerSha()) + " (" + Tr(K_UPD_SRC_INSTALLED) + ")")
+                : Tr(K_PROC_NEED_CORE);
             string infoText = Tr(K_UPD_LBL_APK) + ": " + ShortHash(_localApkSha) + "\n" +
-                              Tr(K_UPD_LBL_SRV) + ": " + ShortHash(ReadLocalServerSha()) + " (" + srvSrc + ")";
+                              Tr(K_UPD_LBL_SRV) + ": " + srvInfo;
 #endif
             SetTvText(_updInfoRef, infoText);
 
@@ -1247,6 +1352,11 @@ namespace PgrPhoneHost
                 else if (_updState == 11)
                 {
                     stText = Tr(K_UPD_OTA_ROLLBACK);
+                    colorHex = "#E8B23A";
+                }
+                else if (_updState == 12)
+                {
+                    stText = Tr(K_UPD_SRV_MISSING);
                     colorHex = "#E8B23A";
                 }
                 else

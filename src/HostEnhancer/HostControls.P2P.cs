@@ -269,6 +269,10 @@ namespace PgrPhoneHost
 
         private static Type? FindP2PBridgeType()
         {
+            if (!_otaActive)
+            {
+                return null;
+            }
             try
             {
                 return Type.GetType("AscNet.GameServer.P2P.P2PBridge, AscNet.GameServer");

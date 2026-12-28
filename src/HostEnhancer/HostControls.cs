@@ -151,6 +151,11 @@ namespace PgrPhoneHost
         private const int K_P2P_HINT = 126;
         private const int K_P2P_TOAST_ON = 127;
         private const int K_P2P_TOAST_OFF = 128;
+        private const int K_UPD_BTN_DL_SRV = 129;
+        private const int K_UPD_SRV_MISSING = 130;
+        private const int K_UPD_SRC_INSTALLED = 131;
+        private const int K_PROC_DL_CORE = 132;
+        private const int K_PROC_NEED_CORE = 133;
 
         private static WeakReference<Activity>? _activityRef;
         private static WeakReference<LinearLayout>? _rootRef;
@@ -471,6 +476,11 @@ namespace PgrPhoneHost
                 case K_P2P_HINT: return "Joins the shared InfiniteLoop P2P network for World/Recruit chat, Friends, Guild, Rankings, BigWorld & Relink Co-op.";
                 case K_P2P_TOAST_ON: return "Online P2P enabled. Connecting...";
                 case K_P2P_TOAST_OFF: return "Online P2P disabled.";
+                case K_UPD_BTN_DL_SRV: return "Download Server Core";
+                case K_UPD_SRV_MISSING: return "Server Core not installed. Tap Download Server Core.";
+                case K_UPD_SRC_INSTALLED: return "Installed";
+                case K_PROC_DL_CORE: return "Downloading Core... ";
+                case K_PROC_NEED_CORE: return "Core not installed";
                 default: return "";
             }
         }
@@ -607,6 +617,11 @@ namespace PgrPhoneHost
                 case K_P2P_HINT: return "Kết nối mạng P2P chung với InfiniteLoop cho chat World/Recruit, Bạn bè, Guild, Bảng xếp hạng, BigWorld & Relink Co-op.";
                 case K_P2P_TOAST_ON: return "Đã bật Online P2P. Đang kết nối...";
                 case K_P2P_TOAST_OFF: return "Đã tắt Online P2P.";
+                case K_UPD_BTN_DL_SRV: return "Tải lõi máy chủ";
+                case K_UPD_SRV_MISSING: return "Chưa có lõi máy chủ. Bấm Tải lõi máy chủ.";
+                case K_UPD_SRC_INSTALLED: return "Đã cài";
+                case K_PROC_DL_CORE: return "Đang tải lõi... ";
+                case K_PROC_NEED_CORE: return "Chưa có lõi";
                 default: return TrEn(k);
             }
         }
@@ -743,6 +758,11 @@ namespace PgrPhoneHost
                 case K_P2P_HINT: return "Bergabung ke jaringan P2P InfiniteLoop untuk chat World/Recruit, Teman, Guild, Peringkat, BigWorld & Relink Co-op.";
                 case K_P2P_TOAST_ON: return "Online P2P diaktifkan. Menghubungkan...";
                 case K_P2P_TOAST_OFF: return "Online P2P dimatikan.";
+                case K_UPD_BTN_DL_SRV: return "Unduh Inti Server";
+                case K_UPD_SRV_MISSING: return "Inti Server belum terpasang. Tekan Unduh Inti Server.";
+                case K_UPD_SRC_INSTALLED: return "Terpasang";
+                case K_PROC_DL_CORE: return "Mengunduh inti... ";
+                case K_PROC_NEED_CORE: return "Belum terpasang";
                 default: return TrEn(k);
             }
         }
@@ -879,6 +899,11 @@ namespace PgrPhoneHost
                 case K_P2P_HINT: return "加入 InfiniteLoop 共享 P2P 网络，支持世界/招募聊天、好友、工会、排行榜、大世界及 Relink 联机。";
                 case K_P2P_TOAST_ON: return "已开启联机 P2P，正在连接...";
                 case K_P2P_TOAST_OFF: return "已关闭联机 P2P。";
+                case K_UPD_BTN_DL_SRV: return "下载服务端核心";
+                case K_UPD_SRV_MISSING: return "未安装服务端核心，请点击下载服务端核心。";
+                case K_UPD_SRC_INSTALLED: return "已安装";
+                case K_PROC_DL_CORE: return "正在下载核心... ";
+                case K_PROC_NEED_CORE: return "未安装核心";
                 default: return TrEn(k);
             }
         }
@@ -1015,6 +1040,11 @@ namespace PgrPhoneHost
                 case K_P2P_HINT: return "共有 InfiniteLoop P2P ネットワークに参加し、チャット、フレンド、ギルド、ランキング、大世界、Relink 協力に対応します。";
                 case K_P2P_TOAST_ON: return "オンライン P2P を有効にしました。接続中...";
                 case K_P2P_TOAST_OFF: return "オンライン P2P を無効にしました。";
+                case K_UPD_BTN_DL_SRV: return "サーバーコアをダウンロード";
+                case K_UPD_SRV_MISSING: return "サーバーコア未導入です。下のボタンから取得してください。";
+                case K_UPD_SRC_INSTALLED: return "導入済み";
+                case K_PROC_DL_CORE: return "コア取得中... ";
+                case K_PROC_NEED_CORE: return "コア未導入";
                 default: return TrEn(k);
             }
         }
@@ -1225,6 +1255,12 @@ namespace PgrPhoneHost
 
             try
             {
+#if !NO_CDN_CARD
+                if (!_otaActive)
+                {
+                    return;
+                }
+#endif
                 Type? svcType = Type.GetType("AscNet.GameServer.Game.ActivityScheduleService, AscNet.GameServer");
                 MethodInfo? setter = svcType?.GetMethod("SetForceOpenDatedEvents", BindingFlags.Static | BindingFlags.Public);
                 if (setter != null)
@@ -1687,6 +1723,27 @@ namespace PgrPhoneHost
                 bool hidden = IsOverlayHidden();
 
                 string procStr = ready ? Tr(K_PROC_RUNNING) : (hasSvc || _serviceStarting ? Tr(K_PROC_STARTING) : Tr(K_PROC_STOPPED));
+#if !NO_CDN_CARD
+                if (!ready && !IsServerCoreInstalled())
+                {
+                    if (_updState == 4 && _updBusy != 0)
+                    {
+                        procStr = _updProgress >= 0 ? (Tr(K_PROC_DL_CORE) + _updProgress.ToString() + "%") : Tr(K_PROC_DL_CORE);
+                    }
+                    else if (_updState == 5)
+                    {
+                        procStr = Tr(K_UPD_VERIFYING);
+                    }
+                    else if (_updState == 6)
+                    {
+                        procStr = Tr(K_UPD_EXTRACTING);
+                    }
+                    else
+                    {
+                        procStr = Tr(K_PROC_NEED_CORE);
+                    }
+                }
+#endif
                 string portStr = ready ? "32750 / 2335" : (hasSvc || _serviceStarting ? Tr(K_PORT_BINDING) : Tr(K_PORT_INACTIVE));
                 string ovStr = hidden ? Tr(K_OV_HIDDEN) : (perm ? Tr(K_OV_GRANTED) : Tr(K_OV_NOT_GRANTED));
                 string evStr = IsForceOpenEventsEnabled() ? Tr(K_EV_FORCE_SHORT) : Tr(K_EV_DEFAULT_SHORT);
@@ -2014,6 +2071,7 @@ namespace PgrPhoneHost
                 _applied491ForCurrentRun = false;
                 _orig491Entries = null;
 #if !NO_CDN_CARD
+                _bridgeStarted = false;
                 InvokeP2PBridgeStop();
                 StopP2PSidecar();
 #endif
@@ -2055,9 +2113,18 @@ namespace PgrPhoneHost
                 _serviceStarting = true;
                 try
                 {
+#if !NO_CDN_CARD
+                    if (_otaActive)
+                    {
+                        Type? cf = Type.GetType("AscNet.GameServer.Commands.CommandFactory, AscNet.GameServer");
+                        object? cmds = cf?.GetField("commands", BindingFlags.Static | BindingFlags.Public)?.GetValue(null);
+                        cmds?.GetType().GetMethod("Clear")?.Invoke(cmds, null);
+                    }
+#else
                     Type? cf = Type.GetType("AscNet.GameServer.Commands.CommandFactory, AscNet.GameServer");
                     object? cmds = cf?.GetField("commands", BindingFlags.Static | BindingFlags.Public)?.GetValue(null);
                     cmds?.GetType().GetMethod("Clear")?.Invoke(cmds, null);
+#endif
                 }
                 catch
                 {
@@ -2616,6 +2683,7 @@ namespace PgrPhoneHost
                 _applied491ForCurrentRun = false;
                 _orig491Entries = null;
 #if !NO_CDN_CARD
+                _bridgeStarted = false;
                 InvokeP2PBridgeStop();
                 StopP2PSidecar();
 #endif

@@ -293,25 +293,53 @@ static void WeaveHostControls(ModuleDefinition targetMod, string enhancerPath, b
         Console.WriteLine("  [Weave] Hooked LocalServerService::OnStartCommand -> HandleUpdateInstallCallback");
     }
 
-    // Hook LocalServerService::OnCreate (7.0.0 only) -> PreloadOtaAssemblies() + InitP2POnServiceCreate()
-    // Hook LocalServerService::OnDestroy (7.0.0 only) -> StopP2PSidecar()
+    // Hook LocalServerService::OnCreate (7.0.0 only) -> replace Bridge::Start(object) with HostControls::StartBridgeOrFetchCore(object)
+    // Hook LocalServerService::OnDestroy (7.0.0 only) -> prepend StopP2PSidecar() and replace Server.Instance.Stop() with StopGameServerIfLoaded()
     if (hookOtaPreload)
     {
         var mOnCreate = localSvc.Methods.First(x => x.Name == "OnCreate");
-        var mPreload = dstType.Methods.First(m => m.Name == "PreloadOtaAssemblies");
-        var mInitP2P = dstType.Methods.First(m => m.Name == "InitP2POnServiceCreate");
-        var origFirst = mOnCreate.Body.Instructions[0];
-        var il = mOnCreate.Body.GetILProcessor();
-        il.InsertBefore(origFirst, il.Create(OpCodes.Call, mPreload));
-        il.InsertBefore(origFirst, il.Create(OpCodes.Call, mInitP2P));
-        Console.WriteLine("  [Weave] Hooked LocalServerService::OnCreate -> PreloadOtaAssemblies + InitP2POnServiceCreate");
+        var mStartOrFetch = dstType.Methods.First(m => m.Name == "StartBridgeOrFetchCore");
+        int bridgeStartReplaced = 0;
+        for (int i = 0; i < mOnCreate.Body.Instructions.Count; i++)
+        {
+            var ins = mOnCreate.Body.Instructions[i];
+            if (ins.OpCode == OpCodes.Call && ins.Operand is MethodReference mr
+                && mr.DeclaringType.FullName == "PgrRuntime.Bridge" && mr.Name == "Start")
+            {
+                ins.Operand = mStartOrFetch;
+                bridgeStartReplaced++;
+            }
+        }
+        if (bridgeStartReplaced != 1)
+            throw new InvalidOperationException($"Expected exactly 1 Bridge::Start call in LocalServerService::OnCreate, got {bridgeStartReplaced}");
+        Console.WriteLine("  [Weave] Replaced Bridge::Start -> HostControls::StartBridgeOrFetchCore in LocalServerService::OnCreate");
 
         var mOnDestroy = localSvc.Methods.First(x => x.Name == "OnDestroy");
         var mStopP2P = dstType.Methods.First(m => m.Name == "StopP2PSidecar");
+        var mStopServer = dstType.Methods.First(m => m.Name == "StopGameServerIfLoaded");
         var dFirst = mOnDestroy.Body.Instructions[0];
         var dil = mOnDestroy.Body.GetILProcessor();
         dil.InsertBefore(dFirst, dil.Create(OpCodes.Call, mStopP2P));
-        Console.WriteLine("  [Weave] Hooked LocalServerService::OnDestroy -> StopP2PSidecar");
+
+        int stopReplaced = 0;
+        var dIns = mOnDestroy.Body.Instructions;
+        for (int i = 0; i + 1 < dIns.Count; i++)
+        {
+            if (dIns[i].OpCode == OpCodes.Call && dIns[i].Operand is MethodReference mr1
+                && mr1.DeclaringType.FullName == "AscNet.GameServer.Server" && mr1.Name == "get_Instance"
+                && dIns[i + 1].OpCode == OpCodes.Callvirt && dIns[i + 1].Operand is MethodReference mr2
+                && mr2.DeclaringType.FullName == "AscNet.GameServer.Server" && mr2.Name == "Stop")
+            {
+                dIns[i].OpCode = OpCodes.Call;
+                dIns[i].Operand = mStopServer;
+                dIns[i + 1].OpCode = OpCodes.Nop;
+                dIns[i + 1].Operand = null;
+                stopReplaced++;
+            }
+        }
+        if (stopReplaced != 1)
+            throw new InvalidOperationException($"Expected exactly 1 Server.Instance.Stop() in LocalServerService::OnDestroy, got {stopReplaced}");
+        Console.WriteLine("  [Weave] Hooked LocalServerService::OnDestroy -> StopP2PSidecar + StopGameServerIfLoaded");
     }
 
     // Replace MainActivity::UpdateStatus body
@@ -502,12 +530,36 @@ void PatchDll(string fileName, bool patchReadyMarker, string? outFileName = null
     Console.WriteLine($"[PatchHost70] Wrote {outPath} ({new FileInfo(outPath).Length} B) | ldfld={fieldReplacements}, ready={readyReplacements}, ver={verReplacements}, icon={iconReplacements}");
 }
 
+static void WriteEmptyStubAssemblies(string stubDir)
+{
+    Directory.CreateDirectory(stubDir);
+    string[] names = new[]
+    {
+        "AscNet.Logging",
+        "AscNet.Common",
+        "AscNet.GameServer",
+        "AscNet.SDKServer",
+        "AscNet",
+    };
+    foreach (var name in names)
+    {
+        using var stub = AssemblyDefinition.CreateAssembly(
+            new AssemblyNameDefinition(name, new Version(1, 0, 0, 0)),
+            name + ".dll",
+            ModuleKind.Dll);
+        string p = Path.Combine(stubDir, name + ".dll");
+        stub.Write(p);
+        Console.WriteLine($"[PatchHost70] Wrote stub {p} ({new FileInfo(p).Length} B)");
+    }
+}
+
 if (iconOnly491)
 {
     PatchDll("PgrPhoneHost.dll", patchReadyMarker: false, outFileName: "PgrPhoneHost_491.dll", onlyIcon: true);
 }
 else
 {
+    WriteEmptyStubAssemblies(Path.Combine(outDir, "stubs"));
     PatchDll("PgrRuntime.dll", patchReadyMarker: true);
     PatchDll("PgrPhoneHost.dll", patchReadyMarker: false);
 }

@@ -151,7 +151,7 @@ def patch_xamarin_app(orig_xapp: bytes, new_store: bytes) -> bytes:
 
 
 def build_pc_server_zip(src_apk_zip: zipfile.ZipFile) -> bytes:
-    print("[*] Building pc-server-7.0.0.zip ...")
+    print("[*] Building THIN bootstrap pc-server-7.0.0.zip (NO server tables/data) ...")
     os.makedirs(PATCHED, exist_ok=True)
     orig_pc_bytes = src_apk_zip.read("assets/pc-server.zip")
     root_copies = {}
@@ -162,24 +162,7 @@ def build_pc_server_zip(src_apk_zip: zipfile.ZipFile) -> bytes:
     assert notice_hash == NOTICE_SHA256, f"Notice SHA-256 mismatch: {notice_hash}"
 
     with zipfile.ZipFile(PC_SERVER_ZIP, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zout:
-        # Copy Configs/, Data/, table/ (omit regions/)
-        for sub in ("Configs", "Data", "table"):
-            sub_dir = os.path.join(RES_ROOT, sub)
-            for root, _, files in os.walk(sub_dir):
-                for fn in sorted(files):
-                    full = os.path.join(root, fn)
-                    rel = os.path.relpath(full, RES_ROOT).replace("\\", "/")
-                    if rel == "Configs/config.json" or rel.startswith("Configs/Notices/4."):
-                        continue
-                    zout.write(full, rel)
         zout.writestr("Configs/config.json", SQL_CONFIG_JSON.encode("utf-8"))
-        if os.path.exists(SERVER_PACK_SHA_FILE):
-            sp_hash = open(SERVER_PACK_SHA_FILE, "r", encoding="utf-8").read().strip().split()[0].lower()
-            assert len(sp_hash) == 64 and all(c in "0123456789abcdef" for c in sp_hash), f"Bad server-pack sha256: {sp_hash!r}"
-            zout.writestr("bundled_server_pack.sha256", (sp_hash + "\n").encode("utf-8"))
-            print(f"  [OK] Embedded bundled_server_pack.sha256 = {sp_hash}")
-        else:
-            raise FileNotFoundError(f"Run build_server_pack_700.py first! Missing: {SERVER_PACK_SHA_FILE}")
         for fn, blob in root_copies.items():
             zout.writestr(fn, blob)
 
@@ -187,20 +170,21 @@ def build_pc_server_zip(src_apk_zip: zipfile.ZipFile) -> bytes:
         assert zchk.testzip() is None, "pc-server-7.0.0.zip testzip failed!"
         nh = hashlib.sha256(zchk.read(NOTICE_NAME)).hexdigest().upper()
         assert nh == NOTICE_SHA256
-        vc = json.loads(zchk.read("Configs/version_config.json").decode("utf-8"))
-        assert "com.kurogame.gplay.punishing.grayraven.en" in vc["7.0.0"]["Packages"]
-        print(f"  [OK] pc-server-7.0.0.zip: {os.path.getsize(PC_SERVER_ZIP):,} B, entries={len(zchk.namelist())}, notice sha256 verified")
+        names = zchk.namelist()
+        assert len(names) == 4, f"Expected 4 bootstrap files in thin pc-server.zip, got {len(names)}: {names}"
+        print(f"  [OK] thin pc-server-7.0.0.zip: {os.path.getsize(PC_SERVER_ZIP):,} B, entries={len(names)}, notice sha256 verified")
     return open(PC_SERVER_ZIP, "rb").read()
 
 
 def main():
+    stub_dir = os.path.join(PATCHED, "stubs")
     dll_paths = {
         177: os.path.join(PATCHED, "PgrRuntime.dll"),
-        179: os.path.join(WORK, r"InfiniteLoop\AscNet.Common\bin\Release\net8.0\AscNet.Common.dll"),
-        180: os.path.join(ASC_BIN, "AscNet.dll"),
-        181: os.path.join(WORK, r"InfiniteLoop\AscNet.GameServer\bin\Release\net8.0\AscNet.GameServer.dll"),
-        182: os.path.join(WORK, r"InfiniteLoop\AscNet.Logging\bin\Release\net8.0\AscNet.Logging.dll"),
-        183: os.path.join(WORK, r"InfiniteLoop\AscNet.SDKServer\bin\Release\net8.0\AscNet.SDKServer.dll"),
+        179: os.path.join(stub_dir, "AscNet.Common.dll"),
+        180: os.path.join(stub_dir, "AscNet.dll"),
+        181: os.path.join(stub_dir, "AscNet.GameServer.dll"),
+        182: os.path.join(stub_dir, "AscNet.Logging.dll"),
+        183: os.path.join(stub_dir, "AscNet.SDKServer.dll"),
         352: os.path.join(PATCHED, "PgrPhoneHost.dll"),
     }
     dll_overrides = {}
