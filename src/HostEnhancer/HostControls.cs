@@ -138,6 +138,19 @@ namespace PgrPhoneHost
         private const int K_UPD_SRC_BUNDLED = 113;
         private const int K_UPD_HINT_70 = 114;
         private const int K_UPD_HINT_49 = 115;
+        private const int K_P2P_HEADING = 116;
+        private const int K_P2P_LBL = 117;
+        private const int K_P2P_SHORT_OFF = 118;
+        private const int K_P2P_SHORT_WAIT = 119;
+        private const int K_P2P_SHORT_CONN = 120;
+        private const int K_P2P_INFO_OFF = 121;
+        private const int K_P2P_INFO_WAIT = 122;
+        private const int K_P2P_INFO_CONN = 123;
+        private const int K_P2P_BTN_ON = 124;
+        private const int K_P2P_BTN_OFF = 125;
+        private const int K_P2P_HINT = 126;
+        private const int K_P2P_TOAST_ON = 127;
+        private const int K_P2P_TOAST_OFF = 128;
 
         private static WeakReference<Activity>? _activityRef;
         private static WeakReference<LinearLayout>? _rootRef;
@@ -445,6 +458,19 @@ namespace PgrPhoneHost
                 case K_UPD_SRC_BUNDLED: return "Bundled";
                 case K_UPD_HINT_70: return "Server Core updates keep your save & avoid reinstalling the APK.";
                 case K_UPD_HINT_49: return "Verified by SHA-256 before launching Android's installer.";
+                case K_P2P_HEADING: return "Online P2P (Multiplayer)";
+                case K_P2P_LBL: return "P2P";
+                case K_P2P_SHORT_OFF: return "Off";
+                case K_P2P_SHORT_WAIT: return "Connecting...";
+                case K_P2P_SHORT_CONN: return "Connected";
+                case K_P2P_INFO_OFF: return "Disabled (Offline solo mode).\nEnable to connect with other players on the InfiniteLoop P2P network.";
+                case K_P2P_INFO_WAIT: return "Connecting to P2P network (port 2336)...\nRequires internet access.";
+                case K_P2P_INFO_CONN: return "Connected · Peers online: ";
+                case K_P2P_BTN_ON: return "Enable Online P2P";
+                case K_P2P_BTN_OFF: return "Disable Online P2P";
+                case K_P2P_HINT: return "Joins the shared InfiniteLoop P2P network for World/Recruit chat, Friends, Guild, Rankings, BigWorld & Relink Co-op.";
+                case K_P2P_TOAST_ON: return "Online P2P enabled. Connecting...";
+                case K_P2P_TOAST_OFF: return "Online P2P disabled.";
                 default: return "";
             }
         }
@@ -568,6 +594,19 @@ namespace PgrPhoneHost
                 case K_UPD_SRC_BUNDLED: return "Mặc định";
                 case K_UPD_HINT_70: return "Cập nhật lõi máy chủ giữ nguyên save và không cần cài lại APK.";
                 case K_UPD_HINT_49: return "Tự kiểm tra SHA-256 trước khi mở trình cài đặt Android.";
+                case K_P2P_HEADING: return "Online P2P (Chơi chung)";
+                case K_P2P_LBL: return "P2P";
+                case K_P2P_SHORT_OFF: return "Tắt";
+                case K_P2P_SHORT_WAIT: return "Đang kết nối...";
+                case K_P2P_SHORT_CONN: return "Đã kết nối";
+                case K_P2P_INFO_OFF: return "Đang tắt (Chơi offline một mình).\nBật để kết nối với người chơi khác qua mạng P2P InfiniteLoop.";
+                case K_P2P_INFO_WAIT: return "Đang kết nối mạng P2P (cổng 2336)...\nCần bật kết nối mạng.";
+                case K_P2P_INFO_CONN: return "Đã kết nối · Người chơi online: ";
+                case K_P2P_BTN_ON: return "Bật Online P2P";
+                case K_P2P_BTN_OFF: return "Tắt Online P2P";
+                case K_P2P_HINT: return "Kết nối mạng P2P chung với InfiniteLoop cho chat World/Recruit, Bạn bè, Guild, Bảng xếp hạng, BigWorld & Relink Co-op.";
+                case K_P2P_TOAST_ON: return "Đã bật Online P2P. Đang kết nối...";
+                case K_P2P_TOAST_OFF: return "Đã tắt Online P2P.";
                 default: return TrEn(k);
             }
         }
@@ -691,6 +730,19 @@ namespace PgrPhoneHost
                 case K_UPD_SRC_BUNDLED: return "Bawaan";
                 case K_UPD_HINT_70: return "Pembaruan Inti Server menjaga save tanpa instal ulang APK.";
                 case K_UPD_HINT_49: return "Diverifikasi SHA-256 sebelum membuka installer Android.";
+                case K_P2P_HEADING: return "Online P2P (Multipemain)";
+                case K_P2P_LBL: return "P2P";
+                case K_P2P_SHORT_OFF: return "Mati";
+                case K_P2P_SHORT_WAIT: return "Menghubungkan...";
+                case K_P2P_SHORT_CONN: return "Terhubung";
+                case K_P2P_INFO_OFF: return "Nonaktif (Mode offline solo).\nAktifkan untuk terhubung ke jaringan P2P InfiniteLoop.";
+                case K_P2P_INFO_WAIT: return "Menghubungkan ke jaringan P2P (port 2336)...\nMemerlukan koneksi internet.";
+                case K_P2P_INFO_CONN: return "Terhubung · Pemain online: ";
+                case K_P2P_BTN_ON: return "Aktifkan Online P2P";
+                case K_P2P_BTN_OFF: return "Matikan Online P2P";
+                case K_P2P_HINT: return "Bergabung ke jaringan P2P InfiniteLoop untuk chat World/Recruit, Teman, Guild, Peringkat, BigWorld & Relink Co-op.";
+                case K_P2P_TOAST_ON: return "Online P2P diaktifkan. Menghubungkan...";
+                case K_P2P_TOAST_OFF: return "Online P2P dimatikan.";
                 default: return TrEn(k);
             }
         }
@@ -814,6 +866,19 @@ namespace PgrPhoneHost
                 case K_UPD_SRC_BUNDLED: return "内置";
                 case K_UPD_HINT_70: return "服务端核心更新会保留存档，无需重新安装 APK。";
                 case K_UPD_HINT_49: return "安装前自动通过 SHA-256 校验安装包完整性。";
+                case K_P2P_HEADING: return "联机 P2P (多人)";
+                case K_P2P_LBL: return "P2P";
+                case K_P2P_SHORT_OFF: return "关闭";
+                case K_P2P_SHORT_WAIT: return "连接中...";
+                case K_P2P_SHORT_CONN: return "已连接";
+                case K_P2P_INFO_OFF: return "已关闭（单人离线模式）。\n开启后可加入 InfiniteLoop 共享 P2P 网络联机。";
+                case K_P2P_INFO_WAIT: return "正在连接 P2P 网络（端口 2336）...\n需要联网。";
+                case K_P2P_INFO_CONN: return "已连接 · 在线节点：";
+                case K_P2P_BTN_ON: return "开启联机 P2P";
+                case K_P2P_BTN_OFF: return "关闭联机 P2P";
+                case K_P2P_HINT: return "加入 InfiniteLoop 共享 P2P 网络，支持世界/招募聊天、好友、工会、排行榜、大世界及 Relink 联机。";
+                case K_P2P_TOAST_ON: return "已开启联机 P2P，正在连接...";
+                case K_P2P_TOAST_OFF: return "已关闭联机 P2P。";
                 default: return TrEn(k);
             }
         }
@@ -937,6 +1002,19 @@ namespace PgrPhoneHost
                 case K_UPD_SRC_BUNDLED: return "内蔵";
                 case K_UPD_HINT_70: return "サーバーコア更新はセーブを保持し、APK 再インストール不要です。";
                 case K_UPD_HINT_49: return "インストール前に SHA-256 で自動検証します。";
+                case K_P2P_HEADING: return "オンライン P2P (マルチ)";
+                case K_P2P_LBL: return "P2P";
+                case K_P2P_SHORT_OFF: return "オフ";
+                case K_P2P_SHORT_WAIT: return "接続中...";
+                case K_P2P_SHORT_CONN: return "接続済み";
+                case K_P2P_INFO_OFF: return "無効（オフラインソロ）。\n有効にすると InfiniteLoop 共有 P2P ネットワークへ接続します。";
+                case K_P2P_INFO_WAIT: return "P2P ネットワークに接続中（ポート 2336）...\nインターネット接続が必要です。";
+                case K_P2P_INFO_CONN: return "接続済み · オンライン人数: ";
+                case K_P2P_BTN_ON: return "オンライン P2P を有効化";
+                case K_P2P_BTN_OFF: return "オンライン P2P を無効化";
+                case K_P2P_HINT: return "共有 InfiniteLoop P2P ネットワークに参加し、チャット、フレンド、ギルド、ランキング、大世界、Relink 協力に対応します。";
+                case K_P2P_TOAST_ON: return "オンライン P2P を有効にしました。接続中...";
+                case K_P2P_TOAST_OFF: return "オンライン P2P を無効にしました。";
                 default: return TrEn(k);
             }
         }
@@ -1621,7 +1699,8 @@ namespace PgrPhoneHost
                     Tr(K_LBL_AFFINITY) + "     " + cgroup + "\n" +
                     Tr(K_LBL_OVERLAY) + "      " + ovStr + "\n" +
                     Tr(K_LBL_CDN) + "          " + cdnStr + "\n" +
-                    Tr(K_LBL_EVENTS) + "       " + evStr;
+                    Tr(K_LBL_EVENTS) + "       " + evStr + "\n" +
+                    Tr(K_P2P_LBL) + "          " + GetP2PShortStatus();
 #else
                 statusText.Text =
                     Tr(K_LBL_PROCESS) + "      " + procStr + "\n" +
@@ -1779,6 +1858,9 @@ namespace PgrPhoneHost
                 }
             }
 
+#if !NO_CDN_CARD
+            RefreshP2PUi(act);
+#endif
             RefreshUpdaterUi(act);
         }
 
@@ -1931,6 +2013,10 @@ namespace PgrPhoneHost
                 _serviceStarting = false;
                 _applied491ForCurrentRun = false;
                 _orig491Entries = null;
+#if !NO_CDN_CARD
+                InvokeP2PBridgeStop();
+                StopP2PSidecar();
+#endif
                 HideAllOverlays();
                 try
                 {
@@ -2269,7 +2355,12 @@ namespace PgrPhoneHost
                 rootLayout.AddView(eventsCard, evCardLp);
             }
 
+#if !NO_CDN_CARD
+            LinearLayout p2pCard = AttachP2PCard(activity, rootLayout, eventsCard);
+            AttachUpdaterCard(activity, rootLayout, p2pCard);
+#else
             AttachUpdaterCard(activity, rootLayout, eventsCard);
+#endif
 
             RefreshAllControls();
             if (!IsServiceReady())
@@ -2524,6 +2615,10 @@ namespace PgrPhoneHost
                 _serviceStarting = false;
                 _applied491ForCurrentRun = false;
                 _orig491Entries = null;
+#if !NO_CDN_CARD
+                InvokeP2PBridgeStop();
+                StopP2PSidecar();
+#endif
                 HideAllOverlays();
                 try
                 {

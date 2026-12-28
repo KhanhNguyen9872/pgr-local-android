@@ -240,6 +240,8 @@ def main():
         print(f"  [OK] AndroidManifest.xml patched ({n_changed} replacements)")
 
         kept_libs = []
+        p2p_so_path = os.path.join(PATCHED, "libascnet_p2p.so")
+        assert os.path.exists(p2p_so_path), f"Missing P2P sidecar binary: {p2p_so_path}"
         with zipfile.ZipFile(raw_tmp, "w") as zout:
             for info in zin.infolist():
                 if is_sig_entry(info.filename):
@@ -274,8 +276,17 @@ def main():
                 if name.startswith("lib/arm64-v8a/"):
                     kept_libs.append(name)
 
-        assert len(kept_libs) == 11, f"Expected 11 arm64-v8a libs, got {len(kept_libs)}: {kept_libs}"
-        print(f"  [OK] Packed {len(kept_libs)} arm64-v8a libs into raw APK")
+            # Pack native arm64 P2P sidecar (ZIP_STORED, executable bit, 16 KiB aligned by zipalign)
+            p2p_entry = "lib/arm64-v8a/libascnet_p2p.so"
+            p2p_data = open(p2p_so_path, "rb").read()
+            p2p_zi = zipfile.ZipInfo(p2p_entry, (2026, 1, 1, 0, 0, 0))
+            p2p_zi.compress_type = zipfile.ZIP_STORED
+            p2p_zi.external_attr = 0o100755 << 16
+            zout.writestr(p2p_zi, p2p_data, compress_type=zipfile.ZIP_STORED)
+            kept_libs.append(p2p_entry)
+
+        assert len(kept_libs) == 12, f"Expected 12 arm64-v8a libs (incl. libascnet_p2p.so), got {len(kept_libs)}: {kept_libs}"
+        print(f"  [OK] Packed {len(kept_libs)} arm64-v8a libs (incl. libascnet_p2p.so: {len(p2p_data):,} B) into raw APK")
 
     print("[*] Running zipalign -f -P 16 4 ...")
     subprocess.run([ZIPALIGN, "-f", "-P", "16", "4", raw_tmp, aligned_tmp], check=True)

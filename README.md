@@ -16,6 +16,7 @@
 
 ## Features
 
+- **Online P2P Multiplayer (`v7.0.0`, opt-in)** — bundles the cross-compiled arm64 `AscNet.P2P` (`libascnet_p2p.so`) sidecar (OFF by default). Toggle on to join the shared InfiniteLoop P2P network for World/Recruit chat, Friends, Guild, Rankings, BigWorld, and Relink Co-op.
 - **In-App Updates & Server Core OTA** — automatic SHA-256 update checks and direct in-app APK self-updates on both `v7.0.0` and `v4.9.1`, plus fast **Server Core OTA** updates on `v7.0.0` (with automatic rollback) so server gameplay updates apply without reinstalling the APK or touching your save.
 - **5-Language UI** — English, Tiếng Việt, Bahasa Indonesia, 中文, and 日本語. Auto-detects device language (English fallback) and switches live without restarting.
 - **Server Controls** — Start/Stop local server (`127.0.0.1:32750` / `127.0.0.1:2335`), Hide/Show floating keep-alive button, Open GM Web in Browser, and quick GitHub link.

@@ -820,6 +820,8 @@ namespace PgrPhoneHost
 
             _serviceStoppedByUser = true;
             _serviceStarting = false;
+            InvokeP2PBridgeStop();
+            StopP2PSidecar();
             HideAllOverlays();
             try
             {

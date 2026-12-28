@@ -45,8 +45,9 @@ with zipfile.ZipFile(OUT_APK, "r") as z:
     assert not so_bad, f"Non-STORED .so/arsc: {so_bad}"
     arm64_libs = [n for n in z.namelist() if n.startswith("lib/arm64-v8a/")]
     x86_libs = [n for n in z.namelist() if n.startswith("lib/x86_64/")]
-    assert len(arm64_libs) == 11 and len(x86_libs) == 0, f"arm64={len(arm64_libs)}, x86={len(x86_libs)}"
-    print(f"Outer APK testzip=OK | arm64_libs={len(arm64_libs)} | x86_libs=0 | all .so/arsc ZIP_STORED")
+    assert len(arm64_libs) == 12 and x86_libs == [], f"arm64={len(arm64_libs)}, x86={len(x86_libs)}"
+    assert "lib/arm64-v8a/libascnet_p2p.so" in z.namelist(), "Missing lib/arm64-v8a/libascnet_p2p.so!"
+    print(f"Outer APK testzip=OK | arm64_libs={len(arm64_libs)} (incl. libascnet_p2p.so) | x86_libs=0 | all .so/arsc ZIP_STORED")
 
     gm_html = z.read("assets/server-resources/Web/gm/index.html").decode("utf-8")
     assert "PGR Local Server 7.0.0 · Mod by KhanhNguyen9872" in gm_html

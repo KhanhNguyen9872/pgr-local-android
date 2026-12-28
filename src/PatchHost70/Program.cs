@@ -293,15 +293,25 @@ static void WeaveHostControls(ModuleDefinition targetMod, string enhancerPath, b
         Console.WriteLine("  [Weave] Hooked LocalServerService::OnStartCommand -> HandleUpdateInstallCallback");
     }
 
-    // Hook LocalServerService::OnCreate (7.0.0 only) -> HostControls::PreloadOtaAssemblies()
+    // Hook LocalServerService::OnCreate (7.0.0 only) -> PreloadOtaAssemblies() + InitP2POnServiceCreate()
+    // Hook LocalServerService::OnDestroy (7.0.0 only) -> StopP2PSidecar()
     if (hookOtaPreload)
     {
         var mOnCreate = localSvc.Methods.First(x => x.Name == "OnCreate");
         var mPreload = dstType.Methods.First(m => m.Name == "PreloadOtaAssemblies");
+        var mInitP2P = dstType.Methods.First(m => m.Name == "InitP2POnServiceCreate");
         var origFirst = mOnCreate.Body.Instructions[0];
         var il = mOnCreate.Body.GetILProcessor();
         il.InsertBefore(origFirst, il.Create(OpCodes.Call, mPreload));
-        Console.WriteLine("  [Weave] Hooked LocalServerService::OnCreate -> PreloadOtaAssemblies");
+        il.InsertBefore(origFirst, il.Create(OpCodes.Call, mInitP2P));
+        Console.WriteLine("  [Weave] Hooked LocalServerService::OnCreate -> PreloadOtaAssemblies + InitP2POnServiceCreate");
+
+        var mOnDestroy = localSvc.Methods.First(x => x.Name == "OnDestroy");
+        var mStopP2P = dstType.Methods.First(m => m.Name == "StopP2PSidecar");
+        var dFirst = mOnDestroy.Body.Instructions[0];
+        var dil = mOnDestroy.Body.GetILProcessor();
+        dil.InsertBefore(dFirst, dil.Create(OpCodes.Call, mStopP2P));
+        Console.WriteLine("  [Weave] Hooked LocalServerService::OnDestroy -> StopP2PSidecar");
     }
 
     // Replace MainActivity::UpdateStatus body

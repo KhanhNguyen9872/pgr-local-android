@@ -2,6 +2,13 @@
 
 All notable player-facing changes to **PGR Local Server (Android arm64)** are documented here.
 
+## v7.0.0 — Online P2P Multiplayer (Shared InfiniteLoop Network)
+
+### Added
+- **Online P2P (Multiplayer) card (`v7.0.0` only, OFF by default)** — bundles `libascnet_p2p.so` (arm64-v8a, 16 KiB aligned) built from `AscNet.P2P` to join the shared InfiniteLoop P2P network without root (World/Recruit chat, Friends, Guild, Rankings, BigWorld & Relink Co-op).
+- Live P2P status line in **Server Status** (`Off` / `Connecting...` / `Connected (N)`), plus Node ID, synthetic UID, peer count, and automatic shutdown on disable/stop/reset/OTA restart.
+- Added SQLite/SqlSugar persistence for P2P outbound friend, mentor, and guild applications in `P2PBridge.cs`.
+
 ## v7.0.0 & v4.9.1 — In-App Updates, Server Core OTA & Upstream Sync
 
 ### Added
