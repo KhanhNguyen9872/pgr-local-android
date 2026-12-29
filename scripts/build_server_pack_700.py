@@ -30,6 +30,17 @@ REQUIRED_TSVS = [
 ]
 
 
+REQUIRED_MIRROR_FILES = [
+    "resources/Configs/OfflineMirror/pack_index.bin",
+    "resources/Configs/OfflineMirror/pack_mirror.json",
+    "resources/Configs/OfflineMirror/Client2Cdn.json",
+    "resources/Configs/OfflineMirror/LastBuildVersion.json",
+    "resources/Configs/OfflineMirror/launch/index",
+]
+
+EXCLUDED_OFFLINE_FLAGS = {"cdn_mode.txt", "force_open_events.txt"}
+
+
 def _write_deterministic(zout: zipfile.ZipFile, arcname: str, data: bytes) -> None:
     zi = zipfile.ZipInfo(arcname, FIXED_DT)
     zi.compress_type = zipfile.ZIP_DEFLATED
@@ -60,6 +71,18 @@ def build_server_pack() -> tuple[str, str]:
                 ):
                     continue
                 resource_files.append((f"resources/{rel}", full))
+    # Ship static CDN mirror assets under Configs/OfflineMirror/ so already-installed thin APKs
+    # (which skip resources/Configs/Offline/ to protect user flags) extract them cleanly.
+    offline_dir = os.path.join(RES_ROOT, "Configs", "Offline")
+    if os.path.isdir(offline_dir):
+        for root, dirs, files in os.walk(offline_dir):
+            dirs.sort()
+            for fn in sorted(files):
+                if fn.lower() in EXCLUDED_OFFLINE_FLAGS:
+                    continue
+                full = os.path.join(root, fn)
+                sub_rel = os.path.relpath(full, offline_dir).replace("\\", "/")
+                resource_files.append((f"resources/Configs/OfflineMirror/{sub_rel}", full))
     resource_files.sort(key=lambda pair: pair[0])
 
     with zipfile.ZipFile(tmp_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zout:
@@ -77,6 +100,8 @@ def build_server_pack() -> tuple[str, str]:
             assert arcname in names, f"Missing DLL in server-pack: {arcname}"
         for req in REQUIRED_TSVS:
             assert req in names, f"Missing required TSV in server-pack: {req}"
+        for req in REQUIRED_MIRROR_FILES:
+            assert req in names, f"Missing required mirror file in server-pack: {req}"
         assert "resources/Configs/config.json" not in names, "config.json must not be in server-pack!"
         bad_offline = [n for n in names if n.startswith("resources/Configs/Offline/")]
         assert not bad_offline, f"Configs/Offline must not be in server-pack: {bad_offline}"
