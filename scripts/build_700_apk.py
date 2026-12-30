@@ -33,6 +33,7 @@ NOTICE_SHA256 = "DF18C2D592A3FAD3E773A2F738162251D726468A6E31DCCCD85BFD72900E256
 PC_SERVER_ZIP = os.path.join(PATCHED, "pc-server-7.0.0.zip")
 
 SQL_CONFIG_JSON = json.dumps({
+    "VerboseLevel": "Silent",
     "SkipCommonGuides": True,
     "Database": {
         "Provider": "SqlSugar",

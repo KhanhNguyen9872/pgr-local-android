@@ -2,6 +2,18 @@
 
 All notable player-facing changes to **PGR Local Server (Android arm64)** are documented here.
 
+## v7.0.0 — Quiet Mode, SQLite Optimization, Guild P2P & CDN Mirror Fix
+
+### Changed
+- **Disabled all background logging** in the `7.0.0` Local Server host (`PgrRuntime.dll`, `PgrPhoneHost.dll`, `HostControls*.cs`): silenced `Android.Util.Log`, `Bridge.AndroidLog`, `LocalServerService.Trace`, set `ASCNET_FILE_LOG=0`, removed `bridge-error.txt` dumping, and defaulted `VerboseLevel` to `Silent` (also enforced on upgrade by the Android SQLite layer).
+- **SQLite save optimization (`server-pack-7.0.0.zip`)**: enabled `WAL` + `synchronous=NORMAL` + `busy_timeout=5000`, added SHA-256 skip-unchanged writes, pooled JSON serialization buffers, and batched write-behind commits flushed on server stop, OTA restart, Save Manager actions, and process exit.
+- **Removed eager startup mirror prewarming** in `PackStreamController` so offline launches do not issue 31 background HTTP probes.
+- **Flush pending saves before Save Manager actions, server stop, and OTA restart** in `HostEnhancer`.
+
+### Fixed
+- **Custom CDN fresh-install fix:** shipped static CDN mirror assets under `resources/Configs/OfflineMirror/` in `server-pack-7.0.0.zip` (and updated `scripts/verify_700_apk.py` checks) so fresh installs of the thin APK work out of the box with the preserved mirror CDN without overwriting user flags.
+- **Upstream sync (`d092a5e`)**: updated `server-pack-7.0.0.zip` and bundled `libascnet_p2p.so` with Relink co-op fixes, Guild P2P sync/dorm/invites/rankings, War Zone level-bracket & taint cleanup, and Phantom Pain Cage reconnect fixes.
+
 ## v7.0.0 — Unbundled Thin Local Server Host (~87 MB)
 
 ### Changed

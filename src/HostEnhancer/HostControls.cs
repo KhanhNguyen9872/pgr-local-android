@@ -2558,6 +2558,12 @@ namespace PgrPhoneHost
 
             int which = e.Which;
             int resetIndex = _saveMenuHasPrev ? 4 : 3;
+#if !NO_CDN_CARD
+            if (which != resetIndex)
+            {
+                InvokeSqlSugarFlush();
+            }
+#endif
             if (which == resetIndex)
             {
                 LinearLayout container = new LinearLayout(act);

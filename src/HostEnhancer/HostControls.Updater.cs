@@ -185,9 +185,24 @@ namespace PgrPhoneHost
                     _bridgeStarted = true;
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                Log.Error("PgrOta", "Bridge.Start invoke failed: " + ex.ToString());
+            }
+        }
+
+        private static void InvokeSqlSugarFlush()
+        {
+            if (!_otaActive)
+            {
+                return;
+            }
+            try
+            {
+                Type? dbType = Type.GetType("AscNet.Common.Database.SqlSugarDatabase, AscNet.Common");
+                dbType?.GetMethod("FlushPending", BindingFlags.Static | BindingFlags.Public)?.Invoke(null, null);
+            }
+            catch
+            {
             }
         }
 
@@ -207,7 +222,6 @@ namespace PgrPhoneHost
                     return;
                 }
             }
-            Log.Info("PgrOta", "Server Core not installed (thin host APK); starting automatic download.");
             _serverUpdateAvailable = true;
             _updState = 12;
             PostUpdaterUiRefresh();
@@ -220,6 +234,7 @@ namespace PgrPhoneHost
             {
                 return;
             }
+            InvokeSqlSugarFlush();
             try
             {
                 Type? srvType = Type.GetType("AscNet.GameServer.Server, AscNet.GameServer");
@@ -229,6 +244,7 @@ namespace PgrPhoneHost
             catch
             {
             }
+            InvokeSqlSugarFlush();
         }
 
         public static void PreloadOtaAssemblies()
@@ -250,7 +266,6 @@ namespace PgrPhoneHost
                     string p = IoPath.Combine(dllsDir, GetOtaDllName(i));
                     if (!File.Exists(p))
                     {
-                        Log.Warn("PgrOta", "Missing OTA DLL: " + p + "; clearing OTA for re-download.");
                         ClearOtaState();
                         return;
                     }
@@ -259,7 +274,6 @@ namespace PgrPhoneHost
                 string pendingPath = GetOtaBootPendingPath();
                 if (File.Exists(pendingPath))
                 {
-                    Log.Warn("PgrOta", "Previous Server Core boot did not finish cleanly; clearing OTA for clean re-download.");
                     ClearOtaState();
                     _otaRolledBack = true;
                     _updState = 11;
@@ -272,15 +286,13 @@ namespace PgrPhoneHost
                 for (int i = 0; i < 5; i++)
                 {
                     string p = IoPath.Combine(dllsDir, GetOtaDllName(i));
-                    Assembly asm = alc.LoadFromAssemblyPath(p);
-                    Log.Info("PgrOta", "Preloaded " + GetOtaDllName(i) + " loc=" + asm.Location + " mvid=" + asm.ManifestModule.ModuleVersionId.ToString());
+                    alc.LoadFromAssemblyPath(p);
                 }
                 _otaActive = true;
                 _otaPreloaded = true;
             }
-            catch (Exception ex)
+            catch
             {
-                Log.Error("PgrOta", "OTA preload failed, clearing for re-download: " + ex.ToString());
                 ClearOtaState();
                 _otaRolledBack = true;
                 _updState = 11;
@@ -301,20 +313,9 @@ namespace PgrPhoneHost
                 {
                     File.Delete(pendingPath);
                 }
-                Type? srvType = Type.GetType("AscNet.GameServer.Server, AscNet.GameServer");
-                if (srvType != null)
-                {
-                    Assembly asm = srvType.Assembly;
-                    Log.Info("PgrOta", "Active GameServer: loc=" + asm.Location + " mvid=" + asm.ManifestModule.ModuleVersionId.ToString() + " ota=" + (_otaActive ? "1" : "0"));
-                }
-                else
-                {
-                    Log.Warn("PgrOta", "Active GameServer type unresolved.");
-                }
             }
-            catch (Exception ex)
+            catch
             {
-                Log.Warn("PgrOta", "MarkOtaBootSucceeded error: " + ex.Message);
             }
         }
 
@@ -681,9 +682,8 @@ namespace PgrPhoneHost
 #endif
                 _updDetail = string.Empty;
             }
-            catch (Exception ex)
+            catch
             {
-                Log.Warn("PgrOta", "Update check failed: " + ex.Message);
                 _updState = 8;
                 _updDetail = string.Empty;
             }
@@ -866,7 +866,6 @@ namespace PgrPhoneHost
 
                 if (!_otaActive && !_bridgeStarted)
                 {
-                    Log.Info("PgrOta", "Initial Server Core installed (" + ShortHash(actualSha) + "); hot-starting without restart.");
                     PreloadOtaAssemblies();
                     if (_otaActive)
                     {
@@ -894,7 +893,6 @@ namespace PgrPhoneHost
             }
             catch (Exception ex)
             {
-                Log.Error("PgrOta", "Server pack update failed: " + ex.ToString());
                 TryDeleteFile(tmpZip);
                 TryDeleteDir(stagingDir);
                 if (!IsServerCoreInstalled())
@@ -922,6 +920,7 @@ namespace PgrPhoneHost
 
             _serviceStoppedByUser = true;
             _serviceStarting = false;
+            InvokeSqlSugarFlush();
             InvokeP2PBridgeStop();
             StopP2PSidecar();
             HideAllOverlays();
@@ -1099,7 +1098,6 @@ namespace PgrPhoneHost
             }
             catch (Exception ex)
             {
-                Log.Error("PgrOta", "APK self-update failed: " + ex.ToString());
                 TryDeleteDir(updateDir);
                 _updState = 10;
                 _updDetail = ex.Message;
@@ -1134,7 +1132,6 @@ namespace PgrPhoneHost
                 }
                 catch (Exception ex)
                 {
-                    Log.Error("PgrOta", "Failed to launch installer confirm intent: " + ex.Message);
                     TryDeleteDir(updateDir);
                     _updState = 10;
                     _updDetail = ex.Message;

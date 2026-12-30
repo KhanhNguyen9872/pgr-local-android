@@ -124,6 +124,11 @@ with zipfile.ZipFile(sp_zip, "r") as zsp:
         "resources/table/manifest.json",
         "resources/table/share/bigworld/fuben/Stage.tsv",
         "resources/table/share/statussyncfight/gameplay/relink/Wrestle2Action.tsv",
+        "resources/Configs/OfflineMirror/pack_index.bin",
+        "resources/Configs/OfflineMirror/pack_mirror.json",
+        "resources/Configs/OfflineMirror/Client2Cdn.json",
+        "resources/Configs/OfflineMirror/LastBuildVersion.json",
+        "resources/Configs/OfflineMirror/launch/index",
     ):
         assert req in zsp.namelist(), f"Missing {req} in server-pack-7.0.0.zip!"
 print(f"Standalone server-pack-7.0.0.zip OK: {os.path.getsize(sp_zip):,} B sha256={actual_sp_sha}")

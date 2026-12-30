@@ -124,14 +124,12 @@ namespace PgrPhoneHost
                     if (string.IsNullOrEmpty(nativeDir))
                     {
                         _p2pLastError = "NativeLibraryDir unavailable";
-                        Log.Error("PgrP2P", _p2pLastError);
                         return;
                     }
                     string binPath = IoPath.Combine(nativeDir, "libascnet_p2p.so");
                     if (!File.Exists(binPath))
                     {
                         _p2pLastError = "libascnet_p2p.so missing";
-                        Log.Error("PgrP2P", _p2pLastError + ": " + binPath);
                         return;
                     }
 
@@ -150,7 +148,6 @@ namespace PgrPhoneHost
                     pb.Directory(new Java.IO.File(dataDir));
                     Java.Lang.Process proc = pb.Start()!;
                     _p2pProc = proc;
-                    Log.Info("PgrP2P", "Started libascnet_p2p.so (--port 2336 --data-dir " + dataDir + ")");
 
                     Thread logThread = new Thread(new ThreadStart(DrainP2POutputWorker));
                     logThread.IsBackground = true;
@@ -159,7 +156,6 @@ namespace PgrPhoneHost
                 catch (Exception ex)
                 {
                     _p2pLastError = ex.Message;
-                    Log.Error("PgrP2P", "Failed to start P2P sidecar: " + ex.ToString());
                 }
             }
         }
@@ -183,7 +179,6 @@ namespace PgrPhoneHost
                         string? line;
                         while ((line = reader.ReadLine()) != null)
                         {
-                            Log.Info("PgrP2P", line);
                             int nidIdx = line.IndexOf("node_id=", StringComparison.Ordinal);
                             if (nidIdx >= 0)
                             {
@@ -231,7 +226,6 @@ namespace PgrPhoneHost
                         _p2pProc = null;
                     }
                 }
-                Log.Info("PgrP2P", "libascnet_p2p.so output stream closed.");
             }
         }
 
@@ -259,11 +253,9 @@ namespace PgrPhoneHost
                         }
                     }
                 }
-                Log.Info("PgrP2P", "Stopped libascnet_p2p.so.");
             }
-            catch (Exception ex)
+            catch
             {
-                Log.Warn("PgrP2P", "Error stopping P2P sidecar: " + ex.Message);
             }
         }
 
@@ -354,9 +346,8 @@ namespace PgrPhoneHost
                 MethodInfo? m = t?.GetMethod("StartIfEnabled", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
                 m?.Invoke(null, null);
             }
-            catch (Exception ex)
+            catch
             {
-                Log.Warn("PgrP2P", "StartIfEnabled error: " + ex.Message);
             }
         }
 
@@ -368,9 +359,8 @@ namespace PgrPhoneHost
                 MethodInfo? m = t?.GetMethod("Stop", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
                 m?.Invoke(null, null);
             }
-            catch (Exception ex)
+            catch
             {
-                Log.Warn("PgrP2P", "Stop error: " + ex.Message);
             }
         }
 

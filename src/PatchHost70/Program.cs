@@ -485,33 +485,48 @@ void PatchDll(string fileName, bool patchReadyMarker, string? outFileName = null
                 }
             }
 
-            // Inject bridge-error.txt dump inside Bridge.Start's catch block (<<Start>b__0>d::MoveNext)
-            if (!onlyIcon && patchReadyMarker && type.FullName.Contains("<<Start>b__0>d") && method.Name == "MoveNext")
+            // Disable all logging inside 7.0.0 PgrRuntime.dll and PgrPhoneHost.dll
+            if (!onlyIcon && patchReadyMarker)
             {
-                var logErrIdx = -1;
+                if (type.FullName.Contains("AndroidLog") && method.Name == "WriteLine")
+                {
+                    method.Body.Instructions.Clear();
+                    method.Body.Variables.Clear();
+                    method.Body.ExceptionHandlers.Clear();
+                    method.Body.GetILProcessor().Append(Instruction.Create(OpCodes.Ret));
+                    Console.WriteLine($"  [{fileName}] Silenced {method.FullName}");
+                    continue;
+                }
                 for (int i = 0; i < il.Count; i++)
                 {
-                    if (il[i].OpCode == OpCodes.Call && il[i].Operand is MethodReference mr
-                        && mr.DeclaringType.FullName == "Android.Util.Log" && mr.Name == "Error")
+                    var ins = il[i];
+                    if (ins.OpCode == OpCodes.Ldstr && (string)ins.Operand == "ASCNET_FILE_LOG"
+                        && i + 1 < il.Count && il[i + 1].OpCode == OpCodes.Ldstr && (string)il[i + 1].Operand == "1")
                     {
-                        logErrIdx = i;
-                        break;
+                        il[i + 1].Operand = "0";
+                        Console.WriteLine($"  [{fileName}] Disabled ASCNET_FILE_LOG in {method.FullName}");
+                    }
+                    else if (ins.OpCode == OpCodes.Call && ins.Operand is MethodReference logMr
+                        && logMr.DeclaringType.FullName == "Android.Util.Log"
+                        && (logMr.Name == "Info" || logMr.Name == "Warn" || logMr.Name == "Error" || logMr.Name == "Debug"))
+                    {
+                        var proc = method.Body.GetILProcessor();
+                        for (int p = 0; p < logMr.Parameters.Count; p++)
+                            proc.InsertBefore(ins, proc.Create(OpCodes.Pop));
+                        ins.OpCode = OpCodes.Ldc_I4_0;
+                        ins.Operand = null;
+                        Console.WriteLine($"  [{fileName}] Silenced Android.Util.Log::{logMr.Name} in {method.FullName}");
                     }
                 }
-                if (logErrIdx >= 3)
-                {
-                    var writeAllTextRef = module.GetMemberReferences().OfType<MethodReference>()
-                        .First(m => m.DeclaringType.FullName == "System.IO.File" && m.Name == "WriteAllText" && m.Parameters.Count == 2);
-                    var toStringRef = module.GetMemberReferences().OfType<MethodReference>()
-                        .First(m => m.DeclaringType.FullName == "System.Object" && m.Name == "ToString" && m.Parameters.Count == 0);
-                    var proc = method.Body.GetILProcessor();
-                    var afterPop = il[logErrIdx + 2];
-                    proc.InsertBefore(afterPop, proc.Create(OpCodes.Ldstr, "/data/data/com.moan.moxiaohero.localhost.v49/files/bridge-error.txt"));
-                    proc.InsertBefore(afterPop, proc.Create(OpCodes.Ldloc_3));
-                    proc.InsertBefore(afterPop, proc.Create(OpCodes.Callvirt, toStringRef));
-                    proc.InsertBefore(afterPop, proc.Create(OpCodes.Call, writeAllTextRef));
-                    Console.WriteLine($"  [{fileName}] Injected bridge-error.txt writer into {method.FullName}");
-                }
+            }
+            if (!onlyIcon && !patchReadyMarker && type.FullName == "PgrPhoneHost.LocalServerService" && method.Name == "Trace")
+            {
+                method.Body.Instructions.Clear();
+                method.Body.Variables.Clear();
+                method.Body.ExceptionHandlers.Clear();
+                method.Body.GetILProcessor().Append(Instruction.Create(OpCodes.Ret));
+                Console.WriteLine($"  [{fileName}] Silenced {method.FullName}");
+                continue;
             }
         }
     }
